@@ -1,0 +1,73 @@
+{
+	"ci": {
+		"assert": {
+			"assertions": {
+				"categories:accessibility": [
+					"warn",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"categories:best-practices": [
+					"warn",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"categories:performance": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"categories:seo": [
+					"warn",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"cumulative-layout-shift": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"first-contentful-paint": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"largest-contentful-paint": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"speed-index": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				],
+				"total-blocking-time": [
+					"error",
+					{ "aggregationMethod": "median", "minScore": 0.9 }
+				]
+			}
+		},
+		"collect": {
+			"numberOfRuns": 3,
+			"settings": {
+				"formFactor": "mobile",
+				"onlyCategories": [
+					"performance",
+					"accessibility",
+					"best-practices",
+					"seo"
+				],
+				"screenEmulation": {
+					"deviceScaleFactor": 2,
+					"disabled": false,
+					"height": 667,
+					"mobile": true,
+					"width": 375
+				},
+				"throttling": {
+					"cpuSlowdownMultiplier": 4,
+					"rttMs": 150,
+					"throughputKbps": 1638.4
+				},
+				"throttlingMethod": "simulate"
+			}
+		},
+		"upload": {
+			"outputDir": ".lighthouseci",
+			"target": "filesystem"
+		}
+	}
+}
