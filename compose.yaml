@@ -49,6 +49,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set in .env}
       UPLOAD_DIR: /data/uploads
       SEED_ON_START: "1"
+      TRUST_PROXY_HOPS: "1"
       IMAGE_FUNCTION_URL: http://host.docker.internal:7071/api/process-image
       IMAGE_FUNCTION_KEY: ${IMAGE_FUNCTION_KEY:-}
       CONTENTFUL_SPACE_ID: ${CONTENTFUL_SPACE_ID:-}

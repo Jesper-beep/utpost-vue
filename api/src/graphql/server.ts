@@ -76,24 +76,34 @@ const readClientIp = (context: unknown): string => {
 	}
 };
 
+const GRAPHQL_MAX_CALLS = 100;
+const GRAPHQL_WINDOW = "15m";
+
+// Varje fält i Query har en separat gräns per IP-adress.Avvisade anrop räknas inte. När tidsfönstret löper ut återställs räknaren och IP-adressen kan göra nya anrop.
 const graphqlLimiter = useRateLimiter({
 	configByField: [
 		{
 			field: "*",
-			max: 10,
-			message: "Too many attempts, please try again later.",
+			max: GRAPHQL_MAX_CALLS,
+			message: "För många anrop, försök igen om en stund.",
 			type: "Query",
-			window: "15m",
+			uncountRejected: true,
+			window: GRAPHQL_WINDOW,
 		},
 	],
 	identifyFn: readClientIp,
 });
 
-const limiterPlugins: (typeof graphqlLimiter)[] = [];
+// Kontrollerar vid varje anrop om hastighetsbegränsningen är aktiverad, så att tester kan slå på och av den.
+const limiterPlugin: typeof graphqlLimiter = {
+	onExecute: (payload) => {
+		if (!config.isRateLimitEnabled) {
+			return;
+		}
 
-if (config.isRateLimitEnabled) {
-	limiterPlugins.push(graphqlLimiter);
-}
+		return graphqlLimiter.onExecute?.(payload);
+	},
+};
 
 export const yoga = createYoga<ServerContext>({
 	context: ({ request, req }): GraphQLContext => ({
@@ -103,6 +113,6 @@ export const yoga = createYoga<ServerContext>({
 		user: readUser(request),
 	}),
 	graphqlEndpoint: "/graphql",
-	plugins: [reportQueryCount, ...limiterPlugins],
+	plugins: [reportQueryCount, limiterPlugin],
 	schema: createSchema({ resolvers, typeDefs }),
 });

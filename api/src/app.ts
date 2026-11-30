@@ -14,7 +14,7 @@ import { toursRouter } from "./routes/tours/index.ts";
 export const app = express();
 
 app.disable("x-powered-by");
-app.set("trust proxy", 2);
+app.set("trust proxy", config.trustProxyHops);
 
 app.use(yoga.graphqlEndpoint, async (request, response) => {
 	await yoga(request, response);
