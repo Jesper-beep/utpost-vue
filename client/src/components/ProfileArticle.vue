@@ -21,7 +21,7 @@ const MinaTurerDocument = graphql(`
 
 const authStore = useAuthStore();
 
-const { data, error, fetching } = useQuery({ query: MinaTurerDocument });
+const { data, error } = await useQuery({ query: MinaTurerDocument });
 
 const myTours = computed(() =>
 	(data.value?.tours ?? []).filter(
@@ -89,7 +89,6 @@ const roleLabel = computed(() => {
 			<p v-if="error" aria-live="assertive">
 				Kunde inte hämta turerna: {{ error.message }}
 			</p>
-			<p v-else-if="fetching">Laddar turer...</p>
 			<TourSummaryList v-else :tours="myTours" />
 		</section>
 	</article>

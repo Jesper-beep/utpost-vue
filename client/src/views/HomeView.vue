@@ -72,7 +72,7 @@ const requestPolicy = computed(() => {
 	return "cache-first";
 });
 
-const { data, error } = useQuery({
+const { data, error } = await useQuery({
 	query: StartsidanDocument,
 	requestPolicy,
 	variables,

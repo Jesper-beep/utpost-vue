@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Photo, TourDetail } from "@utpost/shared";
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId } from "vue";
 import { useRoute } from "vue-router";
 import { API_URL } from "../config.js";
 import { distanceKm, elevationGain } from "../lib/tours.js";
@@ -15,23 +15,18 @@ const authStore = useAuthStore();
 const tour = ref<TourDetail | null>(null);
 const captionId = useId();
 
-watch(
-	() => route.params["id"],
-	async (param) => {
-		const tourId = Array.isArray(param) ? param[0] : param;
-		if (tourId) {
-			const result = await bigFetch<TourDetail>(`${API_URL}/tours`, {
-				id: tourId,
-			});
-			tour.value = result.data;
-		}
-	},
-	{ immediate: true },
-);
+const param = route.params["id"];
+const tourId = Array.isArray(param) ? param[0] : param;
+if (tourId) {
+	const result = await bigFetch<TourDetail>(`${API_URL}/tours`, {
+		id: tourId,
+	});
+	tour.value = result.data;
+}
 
-watch(tour, (value) => {
-	if (value?.title) document.title = `${value.title} - Utpost`;
-});
+if (tour.value?.title) {
+	document.title = `${tour.value.title} - Utpost`;
+}
 
 const distance = computed(() => distanceKm(tour.value));
 
@@ -51,8 +46,7 @@ const addUploadedPhoto = (photo: Photo) => {
 </script>
 
 <template>
-	<p v-if="!tour">Laddar...</p>
-	<div v-else class="tour-article">
+	<div v-if="tour" class="tour-article">
 		<h1>{{ tour.title }}</h1>
 		<p class="tour-article__meta">
 			{{ distance }} km - {{ tour.logs.length }} mätpunkter -

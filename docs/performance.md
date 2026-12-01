@@ -197,6 +197,8 @@ Alla sidor har 0 millisekunder, långt under gränsen på 200 millisekunder.
 
 Fyra sidor ligger över gränsen på 0,1: `/`, `/guider`, `/turer` och `/turer/174`. Startsidans värde är högst, och det är det som drar ner dess poäng i Prestanda.
 
+Eftersom startsidan (och sidor som hämtar data) tar lite tid på sig, "skjuts" footern ner och orsakar en förskjutning.
+
 | Sida                          | CLS   |
 | ----------------------------- | ----- |
 | `/`                           | 0,276 |
@@ -246,3 +248,21 @@ Huvudskriptet har 35 till 39 KiB kod som inte används vid första laddningen. L
 Webbläsaren kan inte återställa sidan med bakåtknappen, av 2 skäl. Skälen är inte undersökta.
 
 ## Mätningar gjorda efter optimeringar
+
+## Följande optimeringar är gjorda
+
+### CLS-resultat
+
+#### Problemet
+
+Vissa delar av Utpost är snabbare än andra och det gör att de läses in olika snabbt. När Utpost laddas in vissas i princip bara vår `header` och  `footer`;  `main` är tom.
+
+Efter som `main` väntar på data, skjuter den ner  `footer` utanför viewporten - det orsakar ett "layout shift" (förskjutning av innehåll).
+
+#### Lösningen
+
+För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten från Vue](https://vuejs.org/guide/built-ins/suspense.html).
+
+#### Resultatet
+
+CLS går ner till 0 på alla sidor vi mäter.
