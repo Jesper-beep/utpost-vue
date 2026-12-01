@@ -36,3 +36,39 @@ describe("pages", () => {
 		},
 	);
 });
+
+const descriptions = routes.map((route) => route.meta.description);
+
+describe("sidbeskrivningar", () => {
+	beforeEach(() => {
+		setActivePinia(createPinia());
+		document.head.innerHTML = "<meta name='description' content=''>";
+	});
+
+	it("varje sida har en beskrivning", () => {
+		const missing = routes.filter((route) => !route.meta.description);
+		expect(missing.map((route) => route.name)).toEqual([]);
+	});
+
+	it("varje beskrivning är unik", () => {
+		expect(isUnique(descriptions)).toBe(true);
+	});
+
+	it("beskrivningar innehåller varken undefined, null eller onödiga mellanrum", () => {
+		const bad = descriptions.filter((description) =>
+			/^\s|\s$|\s{2}|\b(undefined|null)\b/i.test(description),
+		);
+		expect(bad).toEqual([]);
+	});
+
+	it.each(routes.map((route) => toUrl(route.path)))(
+		"%s sätter beskrivningen i meta-taggen",
+		async (url) => {
+			await router.push(url);
+			const tag = document.querySelector("meta[name='description']");
+			expect(tag?.getAttribute("content")).toBe(
+				router.currentRoute.value.meta.description,
+			);
+		},
+	);
+});

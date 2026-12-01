@@ -1,5 +1,6 @@
 // https://github.com/jonatanhallenberg/utpost-graphql-labb/blob/main/api/src/graphql/server.js
 
+import { useDepthLimit } from "@envelop/depth-limit";
 import { useRateLimiter } from "@envelop/rate-limiter";
 import type { Request as ExpressRequest } from "express";
 import { getOperationAST } from "graphql";
@@ -79,6 +80,8 @@ const readClientIp = (context: unknown): string => {
 const GRAPHQL_MAX_CALLS = 100;
 const GRAPHQL_WINDOW = "15m";
 
+const GRAPHQL_MAX_DEPTH = 5;
+
 // Varje fält i Query har en separat gräns per IP-adress.Avvisade anrop räknas inte. När tidsfönstret löper ut återställs räknaren och IP-adressen kan göra nya anrop.
 const graphqlLimiter = useRateLimiter({
 	configByField: [
@@ -113,6 +116,10 @@ export const yoga = createYoga<ServerContext>({
 		user: readUser(request),
 	}),
 	graphqlEndpoint: "/graphql",
-	plugins: [reportQueryCount, limiterPlugin],
+	plugins: [
+		reportQueryCount,
+		limiterPlugin,
+		useDepthLimit({ maxDepth: GRAPHQL_MAX_DEPTH }),
+	],
 	schema: createSchema({ resolvers, typeDefs }),
 });

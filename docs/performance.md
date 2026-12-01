@@ -3,7 +3,7 @@ title: "Performance"
 description: "Webbprestanda och mätbar webbkvalitet för Utpost (även kallat prestandabudget): hur användarna upplever webbplatsen på små och stora skärmar, och hur webbplatsen presterar innan och efter punktinsatser för prestandahöjning. Innehåller mätningar från Lighthouse, gjorda med Lighthouse CI."
 created: "2026-11-30"
 published_date: "-"
-last_modified_date: "-"
+last_modified_date: "2026-12-01"
 version: "1"
 ---
 
@@ -88,7 +88,7 @@ Här är några exempel på vad siffrorna kan tyda på:
 
 ## Så upprepar du mätningen
 
-Mätningen utförs av skriptet [scripts/performance-check.mjs](../scripts/performance-check.mjs). För att köra det behöver Utpost vara igång. Du behöver även en  webbläsare som bygger på Chromium (exempelvis Brave). Lighthouse startar och styr webbläsaren för att mäta sidornas prestanda.
+Mätningen utförs av skriptet [scripts/performance-check.mjs](../scripts/performance-check.mjs). För att köra det behöver Utpost vara igång. Du behöver även en webbläsare som bygger på Chromium (exempelvis Brave). Lighthouse startar och styr webbläsaren för att mäta sidornas prestanda.
 
 Kör skriptet från projektets rotmapp. Det väntar tills API:et svarar, hämtar en guide och en tur från testdatan och mäter sedan sju sidor, tre gånger vardera:
 
@@ -237,7 +237,7 @@ På `/` hämtar sidan saker i en kedja: HTML, sedan huvudskriptet (61 kB) och se
 
 #### Render-blocking requests
 
-CSS-filer, bland annat den globala styling-filen  (3,4 kB), måste hämtas innan sidan kan ritas. Lighthouse uppskattar att det kostar 140 ms.
+CSS-filer, bland annat den globala styling-filen (3,4 kB), måste hämtas innan sidan kan ritas. Lighthouse uppskattar att det kostar 140 ms.
 
 #### Reduce unused JavaScript
 
@@ -249,19 +249,144 @@ Webbläsaren kan inte återställa sidan med bakåtknappen, av 2 skäl. Skälen 
 
 ## Mätningar gjorda efter optimeringar
 
+### Översikt
+
+Mätningen är gjord på samma sätt som före optimeringarna: sju sidor, tre gånger vardera, i mobilläge med simulerad långsam 4G och en processor som är fyra gånger långsammare. Tabellen visar medianen av de tre mätningarna, som poäng från 0 till 100.
+
+| Sida                          | Prestanda | Tillgänglighet | Bästa praxis | SEO |
+| ----------------------------- | --------- | -------------- | ------------ | --- |
+| `/`                           | 99        | 100            | 96           | 63  |
+| `/guider`                     | 100       | 100            | 96           | 63  |
+| `/guider/lilla-bjornleden-40` | 99        | 100            | 96           | 63  |
+| `/turer`                      | 100       | 100            | 96           | 63  |
+| `/turer/174`                  | 100       | 100            | 96           | 63  |
+| `/logga-in`                   | 100       | 100            | 96           | 63  |
+| `/skapa-konto`                | 100       | 100            | 96           | 63  |
+
+Här är `/` som exempel, med samma resurstabell som före optimeringarna:
+
+| Typ         | Storlek |
+| ----------- | ------- |
+| Dokument    | 2 kB    |
+| JavaScript  | 91 kB   |
+| Stilmallar  | 5 kB    |
+| Bilder      | -       |
+| Media       | -       |
+| Typsnitt    | -       |
+| Tredje part | -       |
+| Övrigt      | 15 kB   |
+| Anrop       | 11      |
+| Totalt      | 113 kB  |
+
+#### FCP-resultat
+
+Alla sidor ligger på 0,8 sekunder, under gränsen på 1,8 sekunder. Det är samma resultat som före optimeringarna.
+
+| Sida                          | FCP   |
+| ----------------------------- | ----- |
+| `/`                           | 0,8 s |
+| `/guider`                     | 0,8 s |
+| `/guider/lilla-bjornleden-40` | 0,8 s |
+| `/turer`                      | 0,8 s |
+| `/turer/174`                  | 0,8 s |
+| `/logga-in`                   | 0,8 s |
+| `/skapa-konto`                | 0,8 s |
+
+#### LCP-resultat
+
+Alla sidor ligger under gränsen på 2,5 sekunder. Högst är `/` och `/guider/lilla-bjornleden-40` med 2,0 sekunder. Före optimeringarna var det högsta värdet 2,1 sekunder.
+
+| Sida                          | LCP   |
+| ----------------------------- | ----- |
+| `/`                           | 2,0 s |
+| `/guider`                     | 1,8 s |
+| `/guider/lilla-bjornleden-40` | 2,0 s |
+| `/turer`                      | 1,8 s |
+| `/turer/174`                  | 1,8 s |
+| `/logga-in`                   | 1,8 s |
+| `/skapa-konto`                | 1,8 s |
+
+#### TBT-resultat
+
+Alla sidor har 0 millisekunder, långt under gränsen på 200 millisekunder. Det är samma resultat som före optimeringarna.
+
+| Sida                          | TBT  |
+| ----------------------------- | ---- |
+| `/`                           | 0 ms |
+| `/guider`                     | 0 ms |
+| `/guider/lilla-bjornleden-40` | 0 ms |
+| `/turer`                      | 0 ms |
+| `/turer/174`                  | 0 ms |
+| `/logga-in`                   | 0 ms |
+| `/skapa-konto`                | 0 ms |
+
+#### CLS-resultat
+
+Alla sidor har 0, under gränsen på 0,1. Före optimeringarna låg fyra sidor över gränsen.
+
+| Sida                          | CLS |
+| ----------------------------- | --- |
+| `/`                           | 0   |
+| `/guider`                     | 0   |
+| `/guider/lilla-bjornleden-40` | 0   |
+| `/turer`                      | 0   |
+| `/turer/174`                  | 0   |
+| `/logga-in`                   | 0   |
+| `/skapa-konto`                | 0   |
+
+#### Speed Index-resultat
+
+Alla sidor ligger på 0,8 sekunder, under gränsen på 3,4 sekunder. Det är samma resultat som före optimeringarna.
+
+| Sida                          | Speed Index |
+| ----------------------------- | ----------- |
+| `/`                           | 0,8 s       |
+| `/guider`                     | 0,8 s       |
+| `/guider/lilla-bjornleden-40` | 0,8 s       |
+| `/turer`                      | 0,8 s       |
+| `/turer/174`                  | 0,8 s       |
+| `/logga-in`                   | 0,8 s       |
+| `/skapa-konto`                | 0,8 s       |
+
+#### Förbättringar per kategori
+
+##### Prestanda
+
+- Startsidan går från 85 till 99. Före optimeringarna låg dess CLS på 0,276, och det drog ner poängen
+- `/guider`, `/turer` och `/turer/174` går från 96 eller 97 till 100. Deras CLS låg tidigare på 0,102
+- `/skapa-konto` går från 99 till 100, och guidesidan ligger kvar på 99
+- LCP går ner på `/`, `/guider` och `/turer/174`, som mest från 2,1 till 1,8 sekunder
+
+##### Tillgänglighet och bästa praxis
+
+Båda är oförändrade: 100 för tillgänglighet och 96 för bästa praxis på alla sidor.
+
+##### SEO
+
+- SEO går från 45 till 63 på alla sidor
+- Poängen steg till 54 när `robots.txt` lades till, och till 63 när varje sida fick en meta description
+- En del av avdraget kvarstår eftersom webbplatsen avsiktligt hålls utanför sökmotorerna (`noindex`)
+
+##### Resurser på startsidan
+
+- JavaScript minskar från 100 kB till 91 kB, efter att nginx fick en högre komprimeringsnivå
+- Stilmallar minskar från 10 kB till 5 kB, eftersom all CSS nu ligger i en enda fil
+- Anropen minskar från 15 till 11
+- Den totala mängden data minskar från 127 kB till 113 kB, ungefär 11 %
+
 ## Följande optimeringar är gjorda
 
 ### CLS-resultat
 
 #### Problemet
 
-Vissa delar av Utpost är snabbare än andra och det gör att de läses in olika snabbt. När Utpost laddas in vissas i princip bara vår `header` och  `footer`;  `main` är tom.
+Vissa delar av Utpost är snabbare än andra och det gör att de läses in olika snabbt. När Utpost laddas in visas i princip bara vår `header` och `footer`; `main` är tom.
 
-Efter som `main` väntar på data, skjuter den ner  `footer` utanför viewporten - det orsakar ett "layout shift" (förskjutning av innehåll).
+Eftersom `main` väntar på data, skjuter den ner `footer` utanför viewporten - det orsakar ett "layout shift" (förskjutning av innehåll).
 
 #### Lösningen
 
-För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten från Vue](https://vuejs.org/guide/built-ins/suspense.html). Lösningen anses vara experimental, men den löser våra problem!
+För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten från Vue](https://vuejs.org/guide/built-ins/suspense.html). Lösningen anses vara experimentell, men den löser våra problem!
 
 #### Resultatet
 
@@ -273,17 +398,39 @@ CLS går ner till 0 på alla sidor vi mäter.
 
 ##### Problemet
 
+Webbläsaren ritar inte sidan förrän alla CSS-filer i `head` är hämtade. Lighthouse uppskattar att det kostar 140 ms för både FCP och LCP.
+
+Vite (verktyget som bygger klienten) delade dessutom upp CSS:en i en fil per komponent, och varje fil blev en egen förfrågan.
+
 ##### Lösningen
 
+Vi stänger av uppdelningen med `cssCodeSplit: false` i `client/vite.config.js`. Vite bygger då all CSS till en enda fil på 19,9 kB (4,3 kB komprimerad), som hämtas direkt från HTML:en.
+
+Priset är att varje sida hämtar CSS för alla komponenter. På `/skapa-konto` blir det ungefär 1,6 kB mer komprimerad data.
+
+Vi lägger inte CSS:en direkt i HTML:en och laddar den inte utan att blockera, eftersom det kräver att vi lättar på vår CSP (Content Security Policy, regler för vad sidan får läsa in).
+
 ##### Resultatet
+
+Bara en CSS-fil läses nu in, men Lighthouse uppskattar fortfarande att den kostar 140 ms. Render-blocking är alltså inte löst.
 
 #### Network dependency tree
 
 ##### Problemet
 
+Lighthouse mäter den längsta kedjan av förfrågningar som väntar på varandra (critical path latency). I första mätningen var den 88 ms.
+
+På `/skapa-konto` var kedjan HTML, huvudskriptet och sedan CSS-filen för komponenten `AuthCard`. Webbläsaren hittade CSS-filen först när skriptet hade körts.
+
 ##### Lösningen
 
+Samma ändring som under Render-blocking requests: `cssCodeSplit: false`. All CSS ligger då i en enda fil som hämtas direkt från HTML:en, så ingen CSS-fil kommer längre efter skriptet.
+
 ##### Resultatet
+
+Kedjan på `/skapa-konto` är nu HTML, huvudskriptet och skriptet för komponenten. Den längsta kedjan är 38 ms.
+
+Siffrorna 88 och 38 kommer från olika mätningar och inte från samma sida, så de visar riktningen men inte exakt hur mycket.
 
 ### Diagnostics
 
@@ -291,9 +438,15 @@ CLS går ner till 0 på alla sidor vi mäter.
 
 ##### Problemet
 
+Vi använder "för mycket JavaScript". Dock är det svårt att veta vad som behövs utan större ingrepp.
+
 ##### Lösningen
 
+Vi testar en mer aggressiv zip-metod i hopp om att det ska "tysta" Lighthouse.
+
 ##### Resultatet
+
+Mängden data som överförs minskar med ungefär 13 %: huvudskriptet går från 61,2 kB till 53,1 kB. Lighthouse uppskattar att oanvänd kod nu är 34 KiB i stället för 39 KiB. Koden är densamma, så tidsvinsten som Lighthouse räknar med ligger kvar på 300 ms.
 
 #### Page prevented back/forward cache restoration
 
@@ -326,4 +479,20 @@ En sida som har gjort ett inloggningsanrop kan fortfarande inte återställas fr
 
 ### SEO
 
-Utpost saknade `robots.txt`, vilken lades till. Ingen crawler får "spindla" Utpost.
+Utpost saknade `robots.txt`, vilken lades till. Ingen crawler får "spindla" Utpost. Vi la även till meta-beskrivningar på alla sidor.
+
+Vi lämnar medvetet `X-Robots-Tag: noindex, noarchive, nofollow, noimageindex`eftersom vi inte vill att någon sökmotor ska "plocka upp" Utpost.
+
+Hade detta varit ett "riktigt projekt" hade vi såklart valt att indexera.
+
+## Slutsats
+
+Förändringarna ser kanske små ut i siffrorna, men flera av dem märks för den som använder Utpost.
+
+CLS är det tydligaste exemplet. På startsidan flyttade sig innehållet medan sidan laddades (0,276). Nu är CLS 0 på alla sidor. Lighthouse godkänner också bfcache, vilket innebär att bakåtknappen kan visa sidan direkt. Dessutom hämtar startsidan ungefär 11 % mindre data.
+
+Det finns fortfarande en del kvar att förbättra. CSS blockerar laddningen i 140 ms och oanvänt JavaScript står för ytterligare 300 ms vid första sidladdningen. SEO-resultatet stannar på 63 eftersom webbplatsen medvetet är satt till `noindex`.
+
+Utpost var redan snabbt från början, vilket gjorde utmaningen lite större – men också roligare!
+
+Vi fick också lära oss en hel del om cache på vägen: hur vi väljer olika regler för sidor, filer och API-svar, och hur vi väger prestanda mot säkerhet.

@@ -4,55 +4,87 @@ import { useAuthStore } from "../src/stores/authentication.ts";
 export const routes = [
 	{
 		component: () => import("../src/views/HomeView.vue"),
-		meta: { title: "Hem" },
+		meta: {
+			description:
+				"Utpost samlar guider, turer och bilder från platser i naturen. Hitta nästa utflykt eller dela din egen.",
+			title: "Hem",
+		},
 		name: "Home",
 		path: "/",
 	},
 	{
 		component: () => import("../src/views/LoginView.vue"),
-		meta: { title: "Logga in" },
+		meta: {
+			description: "Logga in på Utpost för att se din sida och dina turer.",
+			title: "Logga in",
+		},
 		name: "Logga in",
 		path: "/logga-in",
 	},
 	{
 		component: () => import("../src/views/RegisterView.vue"),
-		meta: { title: "Skapa konto" },
+		meta: {
+			description:
+				"Skapa ett konto på Utpost för att spara dina turer och bilder.",
+			title: "Skapa konto",
+		},
 		name: "Skapa konto",
 		path: "/skapa-konto",
 	},
 	{
 		component: () => import("../src/views/GuideListView.vue"),
-		meta: { title: "Guider" },
+		meta: {
+			description:
+				"Läs guider om platser i naturen, med region, svårighetsgrad och längd.",
+			title: "Guider",
+		},
 		name: "Guider",
 		path: "/guider",
 	},
 	{
 		component: () => import("../src/views/GuideDetailView.vue"),
-		meta: { title: "Guidedetaljer" },
+		meta: {
+			description:
+				"Läs hela guiden med beskrivning, svårighetsgrad, längd och notiser från redaktionen.",
+			title: "Guidedetaljer",
+		},
 		name: "Guidedetaljer",
 		path: "/guider/:slug",
 	},
 	{
 		component: () => import("../src/views/TourListView.vue"),
-		meta: { title: "Turer" },
+		meta: {
+			description: "Se turer som andra har loggat, med distans och bilder.",
+			title: "Turer",
+		},
 		name: "Turer",
 		path: "/turer",
 	},
 	{
 		component: () => import("../src/views/TourDetailView.vue"),
-		meta: { title: "Turdetaljer" },
+		meta: {
+			description: "Se en tur med distans, bilder och anteckningar.",
+			title: "Turdetaljer",
+		},
 		name: "Turdetaljer",
 		path: "/turer/:id",
 	},
 	{
 		component: () => import("../src/views/ProfileView.vue"),
-		meta: { requiresAuth: true, title: "Min sida" },
+		meta: {
+			description: "Din sida på Utpost med dina uppgifter och dina turer.",
+			requiresAuth: true,
+			title: "Min sida",
+		},
 		name: "Min sida",
 		path: "/profil",
 	},
 	{
 		component: () => import("../src/views/NotFoundView.vue"),
-		meta: { title: "Sidan kan inte visas" },
+		meta: {
+			description: "Sidan du söker finns inte på Utpost.",
+			title: "Sidan kan inte visas",
+		},
 		name: "NotFound",
 		path: "/:pathMatch(.*)*",
 	},
@@ -76,6 +108,11 @@ router.afterEach((to) => {
 		document.title = `${to.meta.title} - Utpost`;
 	} else {
 		document.title = "Utpost";
+	}
+
+	const descriptionTag = document.querySelector("meta[name='description']");
+	if (descriptionTag && to.meta.description) {
+		descriptionTag.setAttribute("content", to.meta.description);
 	}
 });
 
