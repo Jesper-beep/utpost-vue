@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # skapa-funktion.sh - bildfunktionen i Azure Functions (M7)
 #
-# Skapar ett lagringskonto och en function-app (Flex Consumption) i resursgruppen,
-# lägger upp koden från functions/ en första gång, kopplar funktionen till staging och
-# skriver ut adress och nyckel. Körs en gång per team, av en människa. Därefter
-# publicerar pipelinen (jobbet Deploy till Azure Functions i ci.yml).
+# Skapar ett lagringskonto och en Function App med Flex Consumption-planen i den angivna resursgruppen.
+# Lägger upp koden från functions/ en första gång och kopplar funktionen till stagingmiljön.
+# Skriver ut adress och nyckel.
+#
+# Skriptet körs en gång per team, av en människa.
+# Därefter publicerar pipelinen (jobbet Deploy till Azure Functions i ci.yml).
 #
 # Användning (samma REPO, RG och APP som för identitet.sh):
 #   az login
@@ -15,14 +17,16 @@
 #   - rätten att skapa resurser i resursgruppen (Contributor räcker)
 #   - node, npm och zip
 #
-# Resursgruppen ska vara samma som för skapa-staging.sh och identitet.sh. Pipelinens
-# identitet får bara ändra den resursgruppen, så funktionen måste ligga där.
+# Valfria variabler:
+#   APP (stagingappen, som i de andra skripten), FUNCTION_APP, LOC, STORAGE_ACCOUNT,
+#   INSTANCE_MEMORY, MAX_INSTANCES, HTTP_CONCURRENCY, NODE_VERSION, GH_ENV
 #
-# Valfria variabler: APP (stagingappen, som i de andra skripten), FUNCTION_APP, LOC,
-# STORAGE_ACCOUNT, INSTANCE_MEMORY, MAX_INSTANCES, HTTP_CONCURRENCY, NODE_VERSION, GH_ENV.
+# Resursgruppen ska vara samma som för skapa-staging.sh och identitet.sh.
+# Pipelinens identitet får bara ändra den resursgruppen, så funktionen måste ligga där.
 #
-# Skriptet ändrar bara resursgruppen. Det sätter inga always ready-instanser, så
-# funktionen skalar till noll och första anropet efter en paus är en kallstart.
+# Skriptet ändrar bara resursgruppen.
+# Det sätter inga always ready-instanser, så funktionen skalar till noll.
+# Första anropet efter en paus är därför en kallstart.
 set -euo pipefail
 
 : "${REPO:?Sätt REPO=<ägare>/<repo>}"
@@ -41,12 +45,20 @@ FUNCTIONS_DIR="$(cd "$(dirname "$0")/../../functions" && pwd)"
 SUB="$(az account show --query id --output tsv)"
 STORAGE_ACCOUNT="${STORAGE_ACCOUNT:-sa$(echo -n "${SUB}${RG}${FUNCTION_APP}" | shasum | cut -c1-12)}"
 
+TOTAL_STEPS=7
+STEP_NUMBER=0
+
+start_step() {
+  STEP_NUMBER=$((STEP_NUMBER + 1))
+  echo "[${STEP_NUMBER}/${TOTAL_STEPS}] $1"
+}
+
 ensure_provider() {
   local namespace="$1"
   local state
   state="$(az provider show --namespace "${namespace}" --query registrationState --output tsv)"
   if [ "${state}" != "Registered" ]; then
-    echo "-> registrerar leverantören ${namespace}"
+    echo "   registrerar leverantören ${namespace}"
     az provider register --namespace "${namespace}" --wait
   fi
 }
@@ -62,21 +74,22 @@ check_node_version() {
     return
   fi
   if ! echo "${versions}" | grep -qx "${NODE_VERSION}"; then
-    echo "FEL: Node ${NODE_VERSION} finns inte för Flex Consumption i ${LOC}." >&2
+    echo "FEL: Node ${NODE_VERSION} finns inte för Flex konsumtionsplan (consumption plan) i ${LOC}." >&2
     echo "     Stöds: $(echo "${versions}" | tr '\n' ' ')" >&2
     echo "     Välj en annan med NODE_VERSION=<version>." >&2
     exit 1
   fi
+  echo "   klart"
 }
 
 build_package() {
   local package_dir="$1"
 
-  echo "-> bygger functions/ (npm ci och npm run build)"
+  echo "   bygger functions/ (npm ci och npm run build)"
   npm --prefix "${FUNCTIONS_DIR}" ci
   npm --prefix "${FUNCTIONS_DIR}" run build
 
-  echo "-> paketerar för Linux, så att sharp får rätt binärer"
+  echo "   paketerar för Linux, så att sharp får rätt binärer"
   cp "${FUNCTIONS_DIR}/package.json" "${FUNCTIONS_DIR}/package-lock.json" \
     "${FUNCTIONS_DIR}/host.json" "${package_dir}/"
   cp -R "${FUNCTIONS_DIR}/dist" "${package_dir}/dist"
@@ -103,6 +116,89 @@ read_function_key() {
   exit 1
 }
 
+read_function_url() {
+  local host_name
+  host_name="$(az resource show \
+    --name "${FUNCTION_APP}" \
+    --resource-group "${RG}" \
+    --resource-type Microsoft.Web/sites \
+    --query properties.defaultHostName \
+    --output tsv)"
+  if [ -z "${host_name}" ]; then
+    echo "FEL: hittade ingen adress för ${FUNCTION_APP}." >&2
+    exit 1
+  fi
+  echo "https://${host_name}/api/process-image"
+}
+
+ensure_resource_group() {
+  ensure_provider Microsoft.Web
+  ensure_provider Microsoft.Storage
+  az group show --name "${RG}" --output none
+  echo "   klart"
+}
+
+ensure_storage_account() {
+  if az storage account show --name "${STORAGE_ACCOUNT}" --resource-group "${RG}" --output none 2>/dev/null; then
+    echo "   ${STORAGE_ACCOUNT} finns redan"
+  else
+    az storage account create \
+      --name "${STORAGE_ACCOUNT}" \
+      --resource-group "${RG}" \
+      --location "${LOC}" \
+      --sku Standard_LRS \
+      --kind StorageV2 \
+      --allow-blob-public-access false \
+      --min-tls-version TLS1_2 \
+      --output none
+    echo "   skapade ${STORAGE_ACCOUNT}"
+  fi
+}
+
+ensure_function_app() {
+  if az functionapp show --name "${FUNCTION_APP}" --resource-group "${RG}" --output none 2>/dev/null; then
+    echo "   ${FUNCTION_APP} finns redan"
+  else
+    az functionapp create \
+      --name "${FUNCTION_APP}" \
+      --resource-group "${RG}" \
+      --storage-account "${STORAGE_ACCOUNT}" \
+      --flexconsumption-location "${LOC}" \
+      --runtime node \
+      --runtime-version "${NODE_VERSION}" \
+      --instance-memory "${INSTANCE_MEMORY}" \
+      --maximum-instance-count "${MAX_INSTANCES}" \
+      --output none
+    echo "   skapade ${FUNCTION_APP}"
+  fi
+}
+
+set_http_concurrency() {
+  az functionapp scale config set \
+    --name "${FUNCTION_APP}" \
+    --resource-group "${RG}" \
+    --trigger-type http \
+    --trigger-settings "perInstanceConcurrency=${HTTP_CONCURRENCY}" \
+    --output none
+  echo "   klart"
+}
+
+upload_code() {
+  local work_dir
+  work_dir="$(mktemp -d)"
+  mkdir "${work_dir}/package"
+  build_package "${work_dir}/package"
+
+  echo "   laddar upp koden"
+  az functionapp deployment source config-zip \
+    --name "${FUNCTION_APP}" \
+    --resource-group "${RG}" \
+    --src "${work_dir}/functions.zip" \
+    --output none
+  rm -rf "${work_dir}"
+  echo "   klart"
+}
+
 connect_staging() {
   local function_url="$1"
   local function_key="$2"
@@ -112,7 +208,6 @@ connect_staging() {
     return
   fi
 
-  echo "-> kopplar funktionen till ${APP}: nyckeln som secret, adressen som variabel"
   az containerapp secret set \
     --name "${APP}" \
     --resource-group "${RG}" \
@@ -127,90 +222,61 @@ connect_staging() {
       "IMAGE_FUNCTION_KEY=secretref:image-function-key" \
     --revision-suffix "fn-$(date +%H%M%S)" \
     --output none
+  echo "   nyckeln ligger som secret och adressen som variabel"
 }
 
-echo "-> leverantörer och resursgrupp ${RG}"
-ensure_provider Microsoft.Web
-ensure_provider Microsoft.Storage
-az group show --name "${RG}" --output none
+print_summary() {
+  local function_url="$1"
+  local function_key="$2"
 
-echo "-> kontroll av Node ${NODE_VERSION} i ${LOC}"
-check_node_version
+  cat <<EOF
 
-echo "-> lagringskonto ${STORAGE_ACCOUNT}"
-if ! az storage account show --name "${STORAGE_ACCOUNT}" --resource-group "${RG}" --output none 2>/dev/null; then
-  az storage account create \
-    --name "${STORAGE_ACCOUNT}" \
-    --resource-group "${RG}" \
-    --location "${LOC}" \
-    --sku Standard_LRS \
-    --kind StorageV2 \
-    --allow-blob-public-access false \
-    --min-tls-version TLS1_2 \
-    --output none
-fi
+Klart.
 
-echo "-> function-app ${FUNCTION_APP} (Flex Consumption, Node ${NODE_VERSION}, ${INSTANCE_MEMORY} MB)"
-if ! az functionapp show --name "${FUNCTION_APP}" --resource-group "${RG}" --output none 2>/dev/null; then
-  az functionapp create \
-    --name "${FUNCTION_APP}" \
-    --resource-group "${RG}" \
-    --storage-account "${STORAGE_ACCOUNT}" \
-    --flexconsumption-location "${LOC}" \
-    --runtime node \
-    --runtime-version "${NODE_VERSION}" \
-    --instance-memory "${INSTANCE_MEMORY}" \
-    --maximum-instance-count "${MAX_INSTANCES}" \
-    --output none
-fi
+Adress:
+  ${function_url}
 
-echo "-> ett anrop i taget per instans (HTTP_CONCURRENCY=${HTTP_CONCURRENCY})"
-az functionapp scale config set \
-  --name "${FUNCTION_APP}" \
-  --resource-group "${RG}" \
-  --trigger-type http \
-  --trigger-settings "perInstanceConcurrency=${HTTP_CONCURRENCY}" \
-  --output none
+Nyckel (visas bara här, dela den inte och skriv den inte i någon fil i repot):
+  ${function_key}
 
-WORK_DIR="$(mktemp -d)"
-mkdir "${WORK_DIR}/package"
-build_package "${WORK_DIR}/package"
+Kontroll (första anropet efter en paus är en kallstart):
+  curl -s -X POST -H 'x-functions-key: <nyckeln>' -H 'Content-Type: image/jpeg' \\
+    --data-binary @<bild.jpg> ${function_url}
 
-echo "-> laddar upp koden"
-az functionapp deployment source config-zip \
-  --name "${FUNCTION_APP}" \
-  --resource-group "${RG}" \
-  --src "${WORK_DIR}/functions.zip" \
-  --output none
-rm -rf "${WORK_DIR}"
+Till pipelinen (steg 5):
+  gh variable set AZURE_FUNCTION_APP --env ${GH_ENV} --repo ${REPO} --body ${FUNCTION_APP}
+EOF
+}
 
-FUNCTION_KEY="$(read_function_key)"
-HOST_NAME="$(az resource show \
-  --name "${FUNCTION_APP}" \
-  --resource-group "${RG}" \
-  --resource-type Microsoft.Web/sites \
-  --query properties.defaultHostName \
-  --output tsv)"
-if [ -z "${HOST_NAME}" ]; then
-  echo "FEL: hittade ingen adress för ${FUNCTION_APP}." >&2
-  exit 1
-fi
-FUNCTION_URL="https://${HOST_NAME}/api/process-image"
+main() {
+  local function_key
+  local function_url
 
-connect_staging "${FUNCTION_URL}" "${FUNCTION_KEY}"
+  start_step "leverantörer och resursgrupp ${RG}"
+  ensure_resource_group
 
-echo
-echo "Klart. Funktionens adress:"
-echo "  ${FUNCTION_URL}"
-echo
-echo "Nyckeln visas bara här. Dela den inte och skriv den inte i någon fil i repot:"
-echo "  ${FUNCTION_KEY}"
-echo
-echo "Kontroll (första anropet efter en paus är en kallstart):"
-echo "  curl -s -X POST -H 'x-functions-key: <nyckeln>' -H 'Content-Type: image/jpeg' \\"
-echo "    --data-binary @<bild.jpg> ${FUNCTION_URL}"
-echo
-echo "Till pipelinen (steg 5):"
-echo "  gh variable set AZURE_FUNCTION_APP --env ${GH_ENV} --repo ${REPO} --body ${FUNCTION_APP}"
+  start_step "kontroll av Node ${NODE_VERSION} i ${LOC}"
+  check_node_version
 
-unset FUNCTION_KEY
+  start_step "lagringskonto ${STORAGE_ACCOUNT}"
+  ensure_storage_account
+
+  start_step "function-app ${FUNCTION_APP} på Flex konsumtionsplan (consumption plan), Node ${NODE_VERSION}, ${INSTANCE_MEMORY} MB"
+  ensure_function_app
+
+  start_step "ett anrop i taget per instans (HTTP_CONCURRENCY=${HTTP_CONCURRENCY})"
+  set_http_concurrency
+
+  start_step "bygger och laddar upp koden"
+  upload_code
+
+  function_key="$(read_function_key)"
+  function_url="$(read_function_url)"
+
+  start_step "kopplar funktionen till ${APP}"
+  connect_staging "${function_url}" "${function_key}"
+
+  print_summary "${function_url}" "${function_key}"
+}
+
+main
