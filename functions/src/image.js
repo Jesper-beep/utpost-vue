@@ -4,7 +4,7 @@ import {
 	PHOTO_MIN_HEIGHT,
 	PHOTO_MIN_WIDTH,
 	PHOTO_WIDTHS,
-} from "../../shared/src/index.ts";
+} from "../../shared/src/photo.ts";
 
 const MAX_PIXELS = 50_000_000;
 const ALLOWED_FORMATS = ["jpeg", "png", "webp"];

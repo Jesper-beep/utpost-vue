@@ -1,6 +1,7 @@
 // https://github.com/jonatanhallenberg/utpost-ts-labb/blob/main/shared/src/index.ts
 
 export * from "./messages/authentication.ts";
+export * from "./photo.ts";
 export * from "./schemas/authentication.ts";
 
 export const DIFFICULTIES = ["lätt", "medel", "svår"] as const;
@@ -43,11 +44,6 @@ export interface TourLog {
 	heartRate: number | null;
 	note: string | null;
 }
-
-export const PHOTO_WIDTHS = [256, 384, 640, 750, 828, 1080, 1200, 1920];
-export const PHOTO_MIN_WIDTH = 1920;
-export const PHOTO_MIN_HEIGHT = 1080;
-export const PHOTO_MAX_UPLOAD_MB = 10;
 
 export const getPhotoFilename = (photoKey: string, width: number): string => {
 	return `${photoKey}-${width}.avif`;
