@@ -67,7 +67,7 @@ describe("sidbeskrivningar", () => {
 			await router.push(url);
 			const tag = document.querySelector("meta[name='description']");
 			expect(tag?.getAttribute("content")).toBe(
-				router.currentRoute.value.meta.description,
+				router.currentRoute.value.meta["description"],
 			);
 		},
 	);
