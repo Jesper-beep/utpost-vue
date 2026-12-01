@@ -158,6 +158,8 @@
 		"cachning",
 		"framåtcachen",
 		"bfcache",
-		"spindla"
+		"spindla",
+		"noarchive",
+		"noimageindex"
 	]
 }
