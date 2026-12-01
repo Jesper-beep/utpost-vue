@@ -117,7 +117,7 @@ const createLighthouseEnvironment = () => {
 	return { ...process.env, CHROME_PATH: BRAVE_PATH_MACOS };
 };
 
-const runLighthouse = (urls, environment, isQuiet) => {
+const runLighthouse = (urls, environment, isOutputHidden) => {
 	const urlArguments = urls.map((url) => `--collect.url=${url}`);
 
 	const chromeFlagArguments = [];
@@ -128,7 +128,7 @@ const runLighthouse = (urls, environment, isQuiet) => {
 	}
 
 	let stdio;
-	if (isQuiet) {
+	if (isOutputHidden) {
 		console.log(
 			`performance-check: mäter ${urls.length} sidor, det kommer ta några minuter, vänligen vänta!`,
 		);
@@ -145,17 +145,18 @@ const runLighthouse = (urls, environment, isQuiet) => {
 
 	if (result.error) {
 		console.error(
-			"performance-check: Ett oväntat fel har inträffat. Testa att köra 'npm ci' igen",
+			`performance-check: Ett oväntat fel har inträffat: ${result.error.message}. Testa att köra 'npm ci' igen`,
 		);
 		return 1;
 	}
 
-	if (isQuiet && result.status !== 0) {
+	if (isOutputHidden && result.status !== 0) {
 		process.stdout.write(result.stdout);
 		process.stderr.write(result.stderr);
 	}
 
 	if (result.status === null) {
+		console.error(`performance-check: avbröts av signal ${result.signal}`);
 		return 1;
 	} else {
 		return result.status;
@@ -182,11 +183,11 @@ const findResourceItem = (resourceSummary, resourceType) => {
 	}
 };
 
-const formatKilobytes = (bytes) => {
-	if (bytes === 0) {
+const formatKilobytes = (resourceItem) => {
+	if (resourceItem.requestCount === 0) {
 		return "-";
 	} else {
-		return `${Math.round(bytes / BYTES_PER_KILOBYTE)} kB`;
+		return `${Math.round(resourceItem.transferSize / BYTES_PER_KILOBYTE)} kB`;
 	}
 };
 
@@ -234,9 +235,7 @@ const printResourceTable = (runs) => {
 		const report = JSON.parse(readFileSync(run.jsonPath, "utf8"));
 		const resourceSummary = report.audits["resource-summary"].details.items;
 		const sizes = RESOURCE_COLUMNS.map((column) =>
-			formatKilobytes(
-				findResourceItem(resourceSummary, column.resourceType).transferSize,
-			),
+			formatKilobytes(findResourceItem(resourceSummary, column.resourceType)),
 		);
 		const total = findResourceItem(resourceSummary, "total");
 
@@ -244,7 +243,7 @@ const printResourceTable = (runs) => {
 			new URL(run.url).pathname,
 			...sizes,
 			String(total.requestCount),
-			formatKilobytes(total.transferSize),
+			formatKilobytes(total),
 		];
 	});
 
@@ -259,6 +258,7 @@ const printSummaryTables = (runs) => {
 	printScoreTable(runs);
 	console.log("");
 	printResourceTable(runs);
+	console.log("");
 };
 
 const describeWarnings = (count) => {
@@ -273,8 +273,6 @@ const countByLevel = (assertionResults, level) =>
 	assertionResults.filter((result) => result.level === level).length;
 
 const printVerdict = (status, assertionResults) => {
-	console.log("");
-
 	const errorCount = countByLevel(assertionResults, "error");
 	const warningCount = countByLevel(assertionResults, "warn");
 
@@ -302,7 +300,7 @@ const printVerdict = (status, assertionResults) => {
 	);
 };
 
-const isQuiet = process.argv.includes("--quiet");
+const isOutputHidden = process.argv.includes("--quiet");
 const lighthouseEnvironment = createLighthouseEnvironment();
 
 if (lighthouseEnvironment === null) {
@@ -334,7 +332,7 @@ try {
 	status = runLighthouse(
 		paths.map((path) => `${BASE_URL}${path}`),
 		lighthouseEnvironment,
-		isQuiet,
+		isOutputHidden,
 	);
 } catch (error) {
 	console.error(`performance-check: ${error.message}`);
@@ -351,6 +349,7 @@ try {
 	console.error(
 		`performance-check: Kunde inte läsa in rapporterna: ${error.message}`,
 	);
+	status = 1;
 }
 
 printVerdict(status, assertionResults);

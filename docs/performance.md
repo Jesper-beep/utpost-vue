@@ -1,6 +1,6 @@
 ---
 title: "Performance"
-description: "Webbprestanda och mätbar webbkvalitet för Utpost (även kallat prestandabudget): hur användarna upplever webbplatsen på små och stora skärmar, och hur webbplatsen presterar innan och efter punktinsatser för prestandahöjning. Innehåller mätningar från Lighthouse, gjorda med kommandoradsverktyget Lighthouse CI."
+description: "Webbprestanda och mätbar webbkvalitet för Utpost (även kallat prestandabudget): hur användarna upplever webbplatsen på små och stora skärmar, och hur webbplatsen presterar innan och efter punktinsatser för prestandahöjning. Innehåller mätningar från Lighthouse, gjorda med Lighthouse CI."
 created: "2026-11-30"
 published_date: "-"
 last_modified_date: "-"
@@ -9,7 +9,10 @@ version: "1"
 
 ## Accepterad lägstanivå
 
-Vi har bestämt att vi ska vara "gröna på allt", det vill säga ha minst 90 poäng i varje kategori. Prestanda (performance) är ett hårt krav (`error`): ligger poängen eller något av de fem måtten under gränsen misslyckas mätningen. Tillgänglighet (accessibility), bästa praxis (best practices) och SEO (Search Engine Optimization, sökmotoroptimering) är mjuka krav (`warn`): en poäng under 90 ger bara en varning.
+Vi har bestämt att vi ska vara "gröna på allt", det vill säga ha minst 90 poäng i varje kategori.
+
+- Prestanda (performance) är ett hårt krav (`error`). Mätningen misslyckas om poängen eller något av de fem måtten ligger under gränsen
+- Tillgänglighet (accessibility), bästa praxis (best practices) och SEO (search engine optimization, eller "sökmotoroptimering" på svenska) är mjuka krav (`warn`). Ligger poängen under 90 får vi bara en varning
 
 Vårt mätskript redovisar även antal anrop och hur mycket data varje sida hämtar, uppdelat på typ av resurs (se [Övriga mätningar](#övriga-mätningar)). De siffrorna ger ingen poäng, men visar vad vi kan förbättra utöver kraven.
 
@@ -68,7 +71,7 @@ SEO-poängen visar om webbsidorna har tekniska problem som kan göra dem svårar
 - Media: video- och ljudfiler
 - Typsnitt: typsnittsfiler (fontfiler)
 - Tredje part: resurser utanför vår domän, de räknas även under sin vanliga typ
-- Övrigt: allt som inte passar i de andra typerna, till exempel svar från API:et och sidans "favicon"
+- Övrigt: allt som inte passar i de andra typerna, till exempel svar från API:et
 - Anrop: antal HTTP-anrop
 - Totalt: den totala mängden data som överförs
 
