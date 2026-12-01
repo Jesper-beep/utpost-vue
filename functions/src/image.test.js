@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { PHOTO_WIDTHS } from "../../shared/src/index.ts";
+import { PHOTO_WIDTHS } from "../../shared/src/photo.ts";
 import { processPhoto } from "./image.js";
 
 const createTestImage = (width, height, format = "jpeg") => {
