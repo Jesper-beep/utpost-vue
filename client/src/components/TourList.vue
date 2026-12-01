@@ -23,14 +23,13 @@ const TurlistanDocument = graphql(`
 	}
 `);
 
-const { data, fetching } = useQuery({ query: TurlistanDocument });
+const { data } = await useQuery({ query: TurlistanDocument });
 
 const tours = computed(() => data.value?.tours ?? []);
 const captionId = useId();
 </script>
 <template>
-	<p v-if="fetching">Laddar turer...</p>
-	<section v-else class="tour-list" :aria-labelledby="captionId" tabindex="0">
+	<section class="tour-list" :aria-labelledby="captionId" tabindex="0">
 		<table class="tour-list__table">
 			<caption :id="captionId" class="visually-hidden">
 				Lista över turer

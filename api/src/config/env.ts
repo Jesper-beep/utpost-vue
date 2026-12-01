@@ -35,5 +35,6 @@ export const config = {
 	port: Number(optional("PORT", "4000")),
 	postgresUrl: required("POSTGRES_URL"),
 	seedOnStart: optional("SEED_ON_START", "") === "1",
+	trustProxyHops: Number(optional("TRUST_PROXY_HOPS", "2")),
 	uploadDir: optional("UPLOAD_DIR", "./uploads"),
 };

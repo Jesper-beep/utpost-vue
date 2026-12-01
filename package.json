@@ -2,6 +2,7 @@
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
 		"@cspell/dict-sv": "^2.3.2",
+		"@lhci/cli": "^0.16.1",
 		"concurrently": "^10.0.7",
 		"cspell": "^10.4.1",
 		"husky": "^9.1.7",
@@ -46,6 +47,7 @@
 		"lint:md:fix": "markdownlint \"**/*.md\" --ignore \"**/node_modules/**\" --fix",
 		"lint:spelling": "cspell \"**/*.{js,jsx,md,ts,vue}\"",
 		"migrate:logs": "npm run migrate:logs --workspace=api",
+		"performance": "node scripts/performance-check.mjs",
 		"prepare": "husky",
 		"security": "concurrently -n audit,trivy,zap -c blue,magenta,green \"npm run security:audit\" \"npm run security:trivy\" \"npm run security:zap\"",
 		"security:audit": "npm audit --omit=dev --audit-level=high",

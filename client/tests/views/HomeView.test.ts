@@ -1,7 +1,7 @@
 // https://github.com/jonatanhallenberg/utpost-graphql-labb/blob/main/client/src/views/HomeView.test.ts
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/vue";
+import { cleanup, screen } from "@testing-library/vue";
 import { useQuery } from "@urql/vue";
 import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import { ref } from "vue";
 import { setToken } from "../../src/lib/token.js";
 import { useAuthStore } from "../../src/stores/authentication.js";
 import HomeView from "../../src/views/HomeView.vue";
+import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
 vi.mock("@urql/vue", () => ({ useQuery: vi.fn() }));
 
@@ -28,7 +29,7 @@ const mockQueryResult = (result: {
 let pinia: Pinia;
 
 const renderView = () =>
-	render(HomeView, {
+	renderWithSuspense(HomeView, {
 		global: {
 			plugins: [pinia],
 			stubs: { RouterLink: { template: "<a><slot /></a>" } },
@@ -113,7 +114,7 @@ describe("HomeView", () => {
 		expect(message).toHaveAttribute("aria-live", "assertive");
 	});
 
-	it("visar redaktionens notiser, men ingen kryssruta för en besökare", () => {
+	it("visar redaktionens notiser, men ingen kryssruta för en besökare", async () => {
 		mockQueryResult({
 			data: {
 				guides: [guide],
@@ -127,12 +128,12 @@ describe("HomeView", () => {
 		renderView();
 
 		expect(
-			screen.getByRole("heading", { name: "Storforsbron är avstängd" }),
+			await screen.findByRole("heading", { name: "Storforsbron är avstängd" }),
 		).toBeInTheDocument();
 		expect(screen.queryByRole("checkbox")).toBeNull();
 	});
 
-	it("ger en medlem ingen kryssruta, och en redaktör Förhandsgranska", () => {
+	it("ger en medlem ingen kryssruta, och en redaktör Förhandsgranska", async () => {
 		mockQueryResult({
 			data: {
 				guides: [],
@@ -145,13 +146,16 @@ describe("HomeView", () => {
 
 		logInAs("member");
 		const asMember = renderView();
+		await screen.findByText("0 guider i 0 landskap.");
 		expect(asMember.queryByRole("checkbox")).toBeNull();
 		asMember.unmount();
 
 		logInAs("editor");
 		renderView();
 		expect(
-			screen.getByRole("checkbox", { name: "Förhandsgranska: visa utkast" }),
+			await screen.findByRole("checkbox", {
+				name: "Förhandsgranska: visa utkast",
+			}),
 		).toBeInTheDocument();
 	});
 });

@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/vue";
+import { cleanup, screen } from "@testing-library/vue";
 import { useQuery } from "@urql/vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import TourList from "../../src/components/TourList.vue";
+import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
 vi.mock("@urql/vue", () => ({ useQuery: vi.fn() }));
 const mockedUseQuery = vi.mocked(useQuery);
@@ -16,11 +17,13 @@ const svar = (data: unknown, error?: Error) =>
 	}) as ReturnType<typeof useQuery>;
 
 const renderList = () =>
-	render(TourList, {
+	renderWithSuspense(TourList, {
 		global: { stubs: { RouterLink: { template: "<a><slot /></a>" } } },
 	});
 
 describe("TourList", () => {
+	afterEach(cleanup);
+
 	it("visar turerna med vem som gick och vilken guide", async () => {
 		mockedUseQuery.mockReturnValue(
 			svar({
@@ -53,13 +56,24 @@ describe("TourList", () => {
 		expect(screen.getByText("-")).toBeInTheDocument();
 	});
 
-	it("visar en laddtext medan turerna hämtas", () => {
-		mockedUseQuery.mockReturnValue({
-			...svar(undefined),
-			fetching: ref(true),
-		} as unknown as ReturnType<typeof useQuery>);
+	it("visar ingen tabell förrän turerna har hämtats", async () => {
+		const state = svar({ tours: [] });
+		let finishQuery: () => void = () => undefined;
+		const pending = new Promise<void>((resolve) => {
+			finishQuery = resolve;
+		});
+		mockedUseQuery.mockReturnValue(
+			Object.assign(
+				pending.then(() => state),
+				state,
+			) as unknown as ReturnType<typeof useQuery>,
+		);
 		renderList();
 
-		expect(screen.getByText("Laddar turer...")).toBeInTheDocument();
+		expect(screen.queryByRole("table")).toBeNull();
+
+		finishQuery();
+
+		expect(await screen.findByRole("table")).toBeInTheDocument();
 	});
 });

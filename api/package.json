@@ -1,5 +1,6 @@
 {
 	"dependencies": {
+		"@envelop/depth-limit": "^8.0.1",
 		"@envelop/rate-limiter": "^11.0.1",
 		"@utpost/shared": "*",
 		"dataloader": "^2.2.3",

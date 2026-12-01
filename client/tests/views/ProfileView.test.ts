@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/vue";
+import { screen } from "@testing-library/vue";
 import { useQuery } from "@urql/vue";
 import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { ref } from "vue";
 import { setToken } from "../../src/lib/token.js";
 import { useAuthStore } from "../../src/stores/authentication.js";
 import ProfileView from "../../src/views/ProfileView.vue";
+import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
 vi.mock("@urql/vue", () => ({ useQuery: vi.fn() }));
 
@@ -22,7 +23,7 @@ const mockTours = (tours: unknown[]) => {
 let pinia: Pinia;
 
 const renderView = () =>
-	render(ProfileView, {
+	renderWithSuspense(ProfileView, {
 		global: {
 			plugins: [pinia],
 			stubs: { RouterLink: { template: "<a><slot /></a>" } },
@@ -36,15 +37,15 @@ describe("ProfileView", () => {
 		setToken(null);
 	});
 
-	it("säger till när man inte är inloggad", () => {
+	it("säger till när man inte är inloggad", async () => {
 		mockTours([]);
 
 		renderView();
 
-		expect(screen.getByText("Du är inte inloggad.")).toBeInTheDocument();
+		expect(await screen.findByText("Du är inte inloggad.")).toBeInTheDocument();
 	});
 
-	it("visar bara den inloggades egna turer", () => {
+	it("visar bara den inloggades egna turer", async () => {
 		setToken("test-token");
 		useAuthStore().user = {
 			createdAt: "",
@@ -62,7 +63,7 @@ describe("ProfileView", () => {
 
 		renderView();
 
-		expect(screen.getByText("Kathleen Kelly")).toBeInTheDocument();
+		expect(await screen.findByText("Kathleen Kelly")).toBeInTheDocument();
 		expect(screen.getByText("Mina turer (1)")).toBeInTheDocument();
 		expect(screen.getByText("Kvällstur")).toBeInTheDocument();
 		expect(screen.queryByText("Någon annans")).not.toBeInTheDocument();

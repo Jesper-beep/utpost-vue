@@ -28,6 +28,9 @@ npm-debug.log*
 # Testing / coverage
 coverage/
 
+# Lighthouse CI
+.lighthouseci/
+
 # TypeScript
 *.tsbuildinfo
 

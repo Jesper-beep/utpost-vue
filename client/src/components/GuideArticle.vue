@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
 import { API_URL } from "../config.js";
 import type { GuidePage } from "../lib/guides.js";
 import { bigFetch } from "../utils/bigFetch.js";
@@ -10,24 +9,17 @@ const props = defineProps<{
 	slug: string;
 }>();
 
-const guide = ref<GuidePage | null>(null);
-const loading = ref(true);
-
-onMounted(async () => {
-	const response = await bigFetch<GuidePage>(`${API_URL}/guides`, {
-		id: props.slug,
-	});
-	guide.value = response.data;
-	loading.value = response.loading;
+const response = await bigFetch<GuidePage>(`${API_URL}/guides`, {
+	id: props.slug,
 });
+const guide = response.data;
 
-watch(guide, (value) => {
-	if (value?.title) document.title = `${value.title} - Utpost`;
-});
+if (guide.title) {
+	document.title = `${guide.title} - Utpost`;
+}
 </script>
 <template>
-	<div v-if="loading">Laddar...</div>
-	<article v-else-if="guide" class="guide-article">
+	<article class="guide-article">
 		<h1>{{ guide.title }}</h1>
 		<p class="guide-article__meta">
 			{{ guide.region }} - {{ guide.difficulty }} - {{ guide.lengthKm }} km
