@@ -266,3 +266,64 @@ För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten frå
 #### Resultatet
 
 CLS går ner till 0 på alla sidor vi mäter.
+
+### Insights
+
+#### Render-blocking requests
+
+##### Problemet
+
+##### Lösningen
+
+##### Resultatet
+
+#### Network dependency tree
+
+##### Problemet
+
+##### Lösningen
+
+##### Resultatet
+
+### Diagnostics
+
+#### Reduce unused JavaScript
+
+##### Problemet
+
+##### Lösningen
+
+##### Resultatet
+
+#### Page prevented back/forward cache restoration
+
+##### Problemet
+
+"Bakåt- och framåtcachen" (back/forward cache, eller bfcache) sparar en hel sida i webbläsarens minne när du navigerar bort från den. När du sedan trycker på bakåtknappen kan webbläsaren visa sidan direkt, på samma rullningsposition som tidigare, utan att behöva hämta den igen.
+
+Utpost skickade tidigare `Cache-Control: no-cache, no-store` med alla svar. `no-store` innebär att webbläsaren inte får spara svaret, vilket oftast också hindrar sidan från att hamna i bfcache.
+
+Lighthouse identifierade två orsaker:
+
+- HTML-sidan skickades med `no-store`
+- Ett anrop från JavaScript fick ett svar med `no-store`
+
+##### Lösningen
+
+Vi har tagit bort `no-store` från den gemensamma nginx-filen `headers.conf` och låter i stället varje typ av svar ha egna cache-regler.
+
+API:et hanterar sina egna regler i ett mellanprogram (kod som körs före varje anrop), eftersom det är API:et som vet vilka svar som innehåller känslig information.
+
+- HTML-sidor får `no-cache`. Webbläsaren får spara sidan, men måste kontrollera med servern att den fortfarande är aktuell innan den används
+- Filer i `/assets/` får en giltighetstid på ett år och `immutable`, eftersom hashvärdet i filnamnet ändras när innehållet ändras
+- API:et och GraphQL får `private, no-cache`, vilket innebär att bara användarens egen webbläsare får spara svaren. `/api/auth` behåller `no-store` eftersom svaren innehåller användarens namn och e-postadress
+
+##### Resultatet
+
+Lighthouse rapporterar inte längre några hinder för att använda bfcache.
+
+En sida som har gjort ett inloggningsanrop kan fortfarande inte återställas från bfcache så länge den är öppen, eftersom svaret från `/api/auth` har `no-store`. Det är en kompromiss vi accepterar eftersom skyddet av användarens uppgifter är viktigare.
+
+### SEO
+
+Utpost saknade `robots.txt`, vilken lades till. Ingen crawler får "spindla" Utpost.

@@ -68,11 +68,14 @@ jobs:
         run: docker compose up -d --build --wait
       - name: Vänta tills API:et svarar genom nginx
         run: curl -fsS --retry 30 --retry-delay 2 --retry-connrefused http://localhost:3001/api/health
-      - name: Kontrollera att X-Powered-By bara är Shrek
+      - name: Kontrollera att X-Powered-By bara är Shrek och att X-Robots-Tag är satt
         run: |
-          for URL in http://localhost:3001/ http://localhost:3001/api/health; do
-            VALUES=$(curl -sI "$URL" | grep -i '^x-powered-by:' | tr -d '\r')
-            [ "$VALUES" = "X-Powered-By: Shrek" ] || { echo "Oväntad header från $URL: $VALUES"; exit 1; }
+          for URL in http://localhost:3001/ http://localhost:3001/api/health http://localhost:3001/favicon.svg http://localhost:3001/assets/none; do
+            HEADERS=$(curl -sI "$URL" | tr -d '\r')
+            POWERED_BY=$(echo "$HEADERS" | grep -i '^x-powered-by:')
+            [ "$POWERED_BY" = "X-Powered-By: Shrek" ] || { echo "Oväntad header från $URL: $POWERED_BY"; exit 1; }
+            ROBOTS=$(echo "$HEADERS" | grep -i '^x-robots-tag:')
+            [ "$ROBOTS" = "X-Robots-Tag: noindex, noarchive, nofollow, noimageindex" ] || { echo "Oväntad header från $URL: $ROBOTS"; exit 1; }
           done
 
       - name: Skanna API-avbildningen med Trivy

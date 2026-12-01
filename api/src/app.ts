@@ -1,6 +1,7 @@
 import express from "express";
 import { config } from "./config/env.ts";
 import { yoga } from "./graphql/server.ts";
+import { cacheControl } from "./middleware/cache-control.ts";
 import { errorHandler } from "./middleware/error-handler.ts";
 import { cmsRouter } from "./routes/cms/index.ts";
 import { guidesRouter } from "./routes/guides/index.ts";
@@ -15,6 +16,10 @@ export const app = express();
 
 app.disable("x-powered-by");
 app.set("trust proxy", config.trustProxyHops);
+
+app.use(["/api", yoga.graphqlEndpoint], cacheControl("private, no-cache"));
+// Raden för /api/auth ersätter värdet från raden ovanför, så ordningen får inte ändras.
+app.use("/api/auth", cacheControl("no-store"));
 
 app.use(yoga.graphqlEndpoint, async (request, response) => {
 	await yoga(request, response);
