@@ -245,7 +245,7 @@ Huvudskriptet har 35 till 39 KiB kod som inte används vid första laddningen. L
 
 #### Back/forward cache
 
-Webbläsaren kan inte återställa sidan med bakåtknappen, av 2 skäl. Skälen är inte undersökta.
+Webbläsaren kan inte återställa sidan med bakåtknappen, av två skäl. Orsakerna redovisas längre ned, under [Page prevented back/forward cache restoration](#page-prevented-backforward-cache-restoration).
 
 ## Mätningar gjorda efter optimeringar
 
@@ -418,7 +418,7 @@ Bara en CSS-fil läses nu in, men Lighthouse uppskattar fortfarande att den kost
 
 ##### Problemet
 
-Lighthouse mäter den längsta kedjan av förfrågningar som väntar på varandra (critical path latency). I första mätningen var den 88 ms.
+Lighthouse mäter den längsta kedjan av förfrågningar som väntar på varandra (critical path latency). I mätningen före optimeringarna var den 88 ms.
 
 På `/skapa-konto` var kedjan HTML, huvudskriptet och sedan CSS-filen för komponenten `AuthCard`. Webbläsaren hittade CSS-filen först när skriptet hade körts.
 
@@ -442,7 +442,7 @@ Vi använder "för mycket JavaScript". Dock är det svårt att veta vad som beh�
 
 ##### Lösningen
 
-Vi testar en mer aggressiv zip-metod i hopp om att det ska "tysta" Lighthouse.
+Vi höjer komprimeringsnivån i nginx från 1 (standardvärdet) till 6 med `gzip_comp_level`. Samma JavaScript blir då mindre att hämta, men koden är densamma.
 
 ##### Resultatet
 
@@ -481,7 +481,7 @@ En sida som har gjort ett inloggningsanrop kan fortfarande inte återställas fr
 
 Utpost saknade `robots.txt`, vilken lades till. Ingen crawler får "spindla" Utpost. Vi la även till meta-beskrivningar på alla sidor.
 
-Vi lämnar medvetet `X-Robots-Tag: noindex, noarchive, nofollow, noimageindex`eftersom vi inte vill att någon sökmotor ska "plocka upp" Utpost.
+Vi lämnar medvetet `X-Robots-Tag: noindex, noarchive, nofollow, noimageindex` eftersom vi inte vill att någon sökmotor ska "plocka upp" Utpost.
 
 Hade detta varit ett "riktigt projekt" hade vi såklart valt att indexera.
 
@@ -491,8 +491,8 @@ Förändringarna ser kanske små ut i siffrorna, men flera av dem märks för de
 
 CLS är det tydligaste exemplet. På startsidan flyttade sig innehållet medan sidan laddades (0,276). Nu är CLS 0 på alla sidor. Lighthouse godkänner också bfcache, vilket innebär att bakåtknappen kan visa sidan direkt. Dessutom hämtar startsidan ungefär 11 % mindre data.
 
-Det finns fortfarande en del kvar att förbättra. CSS blockerar laddningen i 140 ms och oanvänt JavaScript står för ytterligare 300 ms vid första sidladdningen. SEO-resultatet stannar på 63 eftersom webbplatsen medvetet är satt till `noindex`.
+Det finns fortfarande en del kvar att förbättra. Lighthouse uppskattar att CSS fördröjer den första innehållsrenderingen med 140 ms och att oanvänt JavaScript kostar 300 ms vid första sidladdningen. SEO-resultatet stannar på 63 eftersom webbplatsen medvetet är satt till `noindex`.
 
-Utpost var redan snabbt från början, vilket gjorde utmaningen lite större – men också roligare!
+Utpost var redan snabbt från början, vilket gjorde utmaningen lite större - men också roligare!
 
 Vi fick också lära oss en hel del om cache på vägen: hur vi väljer olika regler för sidor, filer och API-svar, och hur vi väger prestanda mot säkerhet.
