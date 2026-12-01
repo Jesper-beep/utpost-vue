@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/vue";
+import { cleanup, fireEvent, screen } from "@testing-library/vue";
 import type { Photo, TourDetail } from "@utpost/shared";
 import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import TourArticle from "../../src/components/TourArticle.vue";
 import { setToken } from "../../src/lib/token.js";
 import { useAuthStore } from "../../src/stores/authentication.js";
 import { bigFetch } from "../../src/utils/bigFetch.js";
+import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
 vi.mock("vue-router", async (importOriginal) => ({
 	...(await importOriginal<typeof import("vue-router")>()),
@@ -58,7 +59,7 @@ let pinia: Pinia;
 
 const renderArticle = (photos: Photo[]) => {
 	mockedBigFetch.mockResolvedValue({ data: tur(photos), loading: false });
-	return render(TourArticle, {
+	return renderWithSuspense(TourArticle, {
 		global: {
 			plugins: [pinia],
 			stubs: { PhotoUploader: PhotoUploaderStub },

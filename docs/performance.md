@@ -261,7 +261,7 @@ Efter som `main` väntar på data, skjuter den ner  `footer` utanför viewporten
 
 #### Lösningen
 
-För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten från Vue](https://vuejs.org/guide/built-ins/suspense.html).
+För att lösa problemet använder vi den inbyggda [\<Suspense>-komponenten från Vue](https://vuejs.org/guide/built-ins/suspense.html). Lösningen anses vara experimental, men den löser våra problem!
 
 #### Resultatet
 

@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/vue";
+import { screen } from "@testing-library/vue";
 import { useQuery } from "@urql/vue";
 import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { ref } from "vue";
 import ProfileArticle from "../../src/components/ProfileArticle.vue";
 import { setToken } from "../../src/lib/token.js";
 import { useAuthStore } from "../../src/stores/authentication.js";
+import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
 vi.mock("@urql/vue", () => ({ useQuery: vi.fn() }));
 const mockedUseQuery = vi.mocked(useQuery);
@@ -21,7 +22,7 @@ const svar = (data: unknown, error?: Error) =>
 let pinia: Pinia;
 
 const renderArticle = () =>
-	render(ProfileArticle, {
+	renderWithSuspense(ProfileArticle, {
 		global: {
 			plugins: [pinia],
 			stubs: { RouterLink: { template: "<a><slot /></a>" } },
@@ -48,14 +49,14 @@ describe("ProfileArticle", () => {
 		setToken(null);
 	});
 
-	it("säger till när man inte är inloggad", () => {
+	it("säger till när man inte är inloggad", async () => {
 		mockedUseQuery.mockReturnValue(svar({ tours: [] }));
 		renderArticle();
 
-		expect(screen.getByText("Du är inte inloggad.")).toBeInTheDocument();
+		expect(await screen.findByText("Du är inte inloggad.")).toBeInTheDocument();
 	});
 
-	it("visar bara den inloggades egna turer", () => {
+	it("visar bara den inloggades egna turer", async () => {
 		loggaIn();
 		mockedUseQuery.mockReturnValue(
 			svar({
@@ -72,18 +73,18 @@ describe("ProfileArticle", () => {
 		);
 		renderArticle();
 
-		expect(screen.getByText("Mieke Schmidt")).toBeInTheDocument();
+		expect(await screen.findByText("Mieke Schmidt")).toBeInTheDocument();
 		expect(screen.getByText("Mina turer (1)")).toBeInTheDocument();
 		expect(screen.getByText("Kvällstur")).toBeInTheDocument();
 		expect(screen.queryByText("Någon annans")).not.toBeInTheDocument();
 	});
 
-	it("visar felet när turerna inte kan hämtas", () => {
+	it("visar felet när turerna inte kan hämtas", async () => {
 		loggaIn();
 		mockedUseQuery.mockReturnValue(svar(undefined, new Error("Nätverksfel")));
 		renderArticle();
 
-		expect(screen.getByText(/Nätverksfel/)).toHaveAttribute(
+		expect(await screen.findByText(/Nätverksfel/)).toHaveAttribute(
 			"aria-live",
 			"assertive",
 		);
