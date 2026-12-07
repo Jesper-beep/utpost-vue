@@ -2,7 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 
-const TRIVY_IMAGE = "ghcr.io/aquasecurity/trivy:0.76.2";
+const TRIVY_IMAGE = "ghcr.io/aquasecurity/trivy:0.77.0";
 const ZAP_IMAGE = "ghcr.io/zaproxy/zaproxy:stable";
 const ZAP_TARGET = "http://host.docker.internal:3001";
 const IMAGES_TO_SCAN = ["utpost-api", "utpost-client"];
