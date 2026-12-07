@@ -1,0 +1,10 @@
+Projektkontext
+
+Utpost är en plattform för friluftsguider och turer. Den består av:
+
+- Klient: Vue 3 och TypeScript (Composition API, <script setup lang="ts">), med Pinia, Vue Router, urql mot GraphQL, GraphQL codegen och Vitest
+- API: TypeScript och Node.js. Express 5 hanterar REST-gränssnittet och GraphQL Yoga hanterar GraphQL. Drizzle ORM används tillsammans med pg för åtkomst till PostgreSQL, medan paketet mongodb används för anslutning till MongoDB. Indata valideras med zod, autentisering sker med JWT och anropen har hastighetsbegränsning (rate limiting)
+- Monorepo: npm-arbetsytorna shared, api och client. Klienten och API:et delar scheman i shared
+- Bildfunktion: en Azure Function i mappen functions (sharp), med egna beroenden utanför arbetsytorna
+- CI: GitHub Actions kör Biome, markdownlint, cspell, typkontroll, Vitest (klienten, skripten och API:ets integrationstester mot PostgreSQL och MongoDB i Docker), bildfunktionens tester, npm audit, Trivy, OWASP ZAP och Lighthouse CI, och bygger Docker-avbildningar
+- Drift: klienten serveras av nginx, som också skickar vidare anrop till API:et. Stagingmiljön körs i Azure Container Apps och bildfunktionen i Azure Functions

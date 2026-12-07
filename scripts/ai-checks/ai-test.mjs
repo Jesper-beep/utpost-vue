@@ -1,46 +1,127 @@
-// Testgenerering (M11): ber en språkmodell skriva Vitest-tester för en fil.
-// Testfilen skrivs till stdout – ni läser den, sparar den och kör den själva.
-//
-//   Ur koden:   npm run --silent ai:test -- client/src/lib/duration.ts > client/src/lib/duration.ai.test.ts
-//   Ur specen:  npm run --silent ai:test -- client/src/lib/duration.ts docs/gangtid.md > client/src/lib/duration.spec.test.ts
-//
-// Skillnaden mellan de två raderna är hela poängen: utan specen vet modellen bara vad koden GÖR,
-// inte vad den SKA göra. Ett test som skrivs ur koden är grönt även när koden har fel.
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
-import { ask } from "./lib/claude.mjs";
+// Testgenerering: ber en språkmodell skriva Vitest-tester för en fil och skriver testfilen dit du anger. Använder https://github.com/jonatanhallenberg/utpost-ai-labb/blob/demo-onsdag-facit/scripts/ai-test.mjs som referens. Användning "npm run ai:test -- <källfil> <testfil>" - exempelvis `npm run ai:test -- client/src/lib/authentication-validation.{js,ts,vue} client/tests/lib/authentication-validation.ai.test.ts`
 
-const [sourcePath, specPath] = process.argv.slice(2);
-if (!sourcePath) {
+import { existsSync, writeFileSync } from "node:fs";
+import { dirname, extname } from "node:path";
+import { askClaude, TRUNCATED_ANSWER_NOTE } from "./lib/claude.mjs";
+import { createImportPath } from "./lib/create-import-path.mjs";
+import { readPrompt } from "./lib/read-prompt.mjs";
+import { readTextFile } from "./lib/read-text-file.mjs";
+import { saveLog } from "./lib/save-log.mjs";
+
+const SOURCE_EXTENSIONS = [".js", ".ts", ".vue"];
+const DESTINATION_SUFFIX = ".test.ts";
+
+const createSystemPrompt = (importPath, isVueComponent) => {
+	const testPrompt = readPrompt("test.txt", { importPath });
+
+	if (isVueComponent) {
+		return `${testPrompt}\n${readPrompt("vue.txt")}`;
+	} else {
+		return testPrompt;
+	}
+};
+
+const createUserMessage = (sourcePath, source, specification) => {
+	const sourceSection = `Filen som ska testas (${sourcePath}):\n\n<kod>\n${source}\n</kod>`;
+
+	if (specification === null) {
+		return sourceSection;
+	} else {
+		return `Specifikationen:\n\n<spec>\n${specification}\n</spec>\n\n${sourceSection}`;
+	}
+};
+
+const removeCodeFence = (text) => {
+	return text.replace(/^```[a-z]*\n/, "").replace(/\n```\s*$/, "");
+};
+
+const validatePaths = (sourcePath, destinationPath) => {
+	if (!SOURCE_EXTENSIONS.includes(extname(sourcePath))) {
+		throw new Error(
+			`Källfilen måste sluta på ${new Intl.ListFormat("sv", { type: "disjunction" }).format(SOURCE_EXTENSIONS)}.`,
+		);
+	}
+
+	if (!destinationPath.endsWith(DESTINATION_SUFFIX)) {
+		throw new Error(`Testfilen måste sluta på ${DESTINATION_SUFFIX}.`);
+	}
+
+	if (existsSync(destinationPath)) {
+		throw new Error(
+			`Testfilen finns redan: ${destinationPath}. Välj ett annat namn, till exempel med .ai.test.ts i slutet.`,
+		);
+	}
+
+	const folderPath = dirname(destinationPath);
+	if (!existsSync(folderPath)) {
+		throw new Error(
+			`Mappen för testfilen finns inte: ${folderPath}. Skapa den med: mkdir -p ${folderPath}`,
+		);
+	}
+};
+
+const generateTests = async (
+	sourcePath,
+	destinationPath,
+	specificationPath,
+) => {
+	const source = readTextFile(sourcePath);
+
+	let specification = null;
+	if (specificationPath !== undefined) {
+		specification = readTextFile(specificationPath);
+	}
+
+	const { isTruncated, text } = await askClaude({
+		system: createSystemPrompt(
+			createImportPath(sourcePath, destinationPath),
+			extname(sourcePath) === ".vue",
+		),
+		user: createUserMessage(sourcePath, source, specification),
+	});
+
+	if (isTruncated) {
+		throw new Error(
+			`${TRUNCATED_ANSWER_NOTE} Testfilen skrevs inte. Kör igen, eller testa en mindre fil.`,
+		);
+	}
+
+	return removeCodeFence(text);
+};
+
+const generateTestFile = async (
+	sourcePath,
+	destinationPath,
+	specificationPath,
+) => {
+	try {
+		validatePaths(sourcePath, destinationPath);
+
+		const tests = await generateTests(
+			sourcePath,
+			destinationPath,
+			specificationPath,
+		);
+		writeFileSync(destinationPath, `${tests}\n`);
+		saveLog("ai-test", tests);
+		console.log(
+			`ai-test: skrev testerna till ${destinationPath}. Läs igenom dem innan du kör dem, eftersom koden kommer från en språkmodell.`,
+		);
+	} catch (error) {
+		const message = `ai-test: ${error.message}`;
+		saveLog("ai-test", message);
+		console.error(message);
+		process.exitCode = 1;
+	}
+};
+
+const [sourcePath, destinationPath, specificationPath] = process.argv.slice(2);
+
+if (sourcePath === undefined || destinationPath === undefined) {
 	console.error(
-		"Användning: npm run --silent ai:test -- <källfil> [<specfil>] > <testfil>",
+		"ai-test: Användning: npm run ai:test -- <källfil> <testfil> [<specfil>]",
 	);
-	process.exit(1);
+	process.exitCode = 1;
+} else {
+	await generateTestFile(sourcePath, destinationPath, specificationPath);
 }
-
-const source = readFileSync(sourcePath, "utf8");
-const spec = specPath ? readFileSync(specPath, "utf8") : null;
-const modul = `./${basename(sourcePath).replace(/\.(ts|js)$/, "")}`;
-
-const SYSTEM_PROMPT = `Du skriver enhetstester i Vitest (TypeScript) för en fil i Utpost. Svara med testfilens innehåll och inget annat: ingen inledning, ingen förklaring, inga markdown-staket.
-
-Regler:
-- Importera describe, it och expect från 'vitest', och det som testas från '${modul}'.
-- Testnamn på svenska som säger vad som ska gälla, inte hur koden gör.
-- Testa gränsvärden, inte bara mitten.
-- Får du en specifikation är det den som gäller, inte koden. Skriv testerna ur specifikationen, även om koden gör något annat. Laga inte koden.
-- Får du ingen specifikation: skriv tester för det koden gör.`;
-
-const user = spec
-	? `Specifikationen:\n\n<spec>\n${spec}\n</spec>\n\nFilen som ska testas (${sourcePath}):\n\n<kod>\n${source}\n</kod>`
-	: `Filen som ska testas (${sourcePath}):\n\n<kod>\n${source}\n</kod>`;
-
-const { ok, text } = await ask({ system: SYSTEM_PROMPT, user });
-if (!ok) {
-	// Inget test att spara: felet till stderr så att det inte hamnar i testfilen.
-	console.error(text);
-	process.exit(1);
-}
-
-// Modeller sätter ibland ett kodstaket runt svaret trots instruktionen. Ta bort det om det finns.
-console.log(text.replace(/^```[a-z]*\n/, "").replace(/\n```\s*$/, ""));

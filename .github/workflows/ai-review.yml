@@ -2,7 +2,6 @@
 # Varje PR mot main: diffen under client/src och api/src skickas till en språkmodell, och svaret
 # postas som en kommentar på PR:en. Kommentaren är ett FÖRSLAG. Jobbet är aldrig ett krav i
 # branch protection och blir aldrig rött på grund av modellen: skriptet avslutar alltid med 0.
-# Regler och utvärdering: docs/ai-in-pipeline.md. Beslutet: docs/decisions/ai-granskning.md.
 name: AI-granskning
 
 on:
@@ -26,11 +25,12 @@ jobs:
     # Inga forkar: en PR från en fork får inte se våra secrets, och en främling ska varken kunna
     # styra modellen med sin diff eller köra anrop på vår räkning.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 10 # ett anrop tar under en minut – ett som hänger ska inte äta Actions-minuter
+    timeout-minutes: 15 # ett anrop får ta högst tio minuter med omförsök – ett som hänger ska inte äta Actions-minuter
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0 # hela historiken – annars finns inte main att jämföra med
+          persist-credentials: false # inget steg pushar, så GITHUB_TOKEN ska inte ligga kvar i .git/config
 
       # Diffen mot målgrenen. Bara vår egen kod: lockfilen, bilder och genererade typer (client/src/gql)
       # är brus och kostar tokens. Tre punkter (...) = det som ändrats på PR-grenen sedan den gick ut från main.
@@ -51,16 +51,18 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         if: steps.diff.outputs.skip != 'true'
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
-      - run: npm ci
+      # Utan install-skript: granskningen behöver bara SDK:t, och ett beroende ska inte kunna köra egen kod här.
+      - run: npm ci --ignore-scripts
         if: steps.diff.outputs.skip != 'true'
+        continue-on-error: true # misslyckas installationen säger kommentaren att granskningen inte gav något svar
 
       # Nyckeln kommer ur repots secrets och finns bara i det här steget. Aldrig i koden, aldrig i loggen.
-      # Saknas den skriver skriptet "hoppades över" i stället för att fela.
+      # Saknas den skriver skriptet att granskningen inte kunde köras, i stället för att fela.
       - name: Granska
         if: steps.diff.outputs.skip != 'true'
         continue-on-error: true # även ett oväntat fel i skriptet får inte göra jobbet rött
@@ -69,7 +71,7 @@ jobs:
         run: npm run --silent ai:review -- diff.patch > review.md
 
       - name: Kommentera
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:
           script: |
             const fs = require('fs')
@@ -84,6 +86,6 @@ jobs:
                 review || '_AI-granskningen gav inget svar. Se jobbets logg._',
                 '',
                 '---',
-                '_En människa granskar ändå koden. Håller ni inte med: svara på kommentaren med varför. Regler: `docs/ai-in-pipeline.md`._',
+                '_En människa granskar ändå koden. Håller ni inte med: svara på kommentaren med varför._',
               ].join('\n'),
             })

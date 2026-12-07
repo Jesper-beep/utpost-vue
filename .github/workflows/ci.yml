@@ -30,6 +30,8 @@ jobs:
         run: npm run typecheck
       - name: Kör klientens tester
         run: npm run test:client
+      - name: Kör skriptens tester
+        run: npm run test:scripts
       - name: Installera bildfunktionens beroenden
         run: npm --prefix functions ci
       - name: Kör bildfunktionens tester
