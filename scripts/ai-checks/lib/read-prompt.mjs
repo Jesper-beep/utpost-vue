@@ -11,8 +11,8 @@ const PLACEHOLDER_PATTERN = /\{\{\w+\}\}/;
 export const readPrompt = (name, values = {}) => {
 	let prompt = readTextFile(join(PROMPTS_PATH, name)).trimEnd();
 
-	for (const [key, value] of Object.entries(values)) {
-		prompt = prompt.replaceAll(`{{${key}}}`, () => value);
+	for (const [placeholder, value] of Object.entries(values)) {
+		prompt = prompt.replaceAll(`{{${placeholder}}}`, () => value);
 	}
 
 	const leftover = prompt.match(PLACEHOLDER_PATTERN);
@@ -23,4 +23,18 @@ export const readPrompt = (name, values = {}) => {
 	}
 
 	return prompt;
+};
+
+// Taggen skiljer promptens delar åt, så att modellen ser var varje del börjar och slutar.
+export const readTaggedPrompt = (tagName, name, values = {}) => {
+	return `<${tagName}>\n${readPrompt(name, values)}\n</${tagName}>`;
+};
+
+export const readSystemPrompt = (taskName) => {
+	return [
+		readTaggedPrompt("roll", "role.txt"),
+		readTaggedPrompt("projektkontext", "project-context.txt"),
+		readTaggedPrompt("uppgift", taskName),
+		readTaggedPrompt("svarsstil", "response-style.txt"),
+	].join("\n\n");
 };

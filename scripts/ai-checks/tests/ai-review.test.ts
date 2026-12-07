@@ -47,6 +47,7 @@ describe("ai-review", () => {
 		);
 
 		expect(result.status).toBe(0);
+		expect(result.stdout).toMatch(/^# AI-granskning/);
 		expect(result.stdout).toContain("kunde inte köras");
 		expect(result.stdout).toContain("ANTHROPIC_API_KEY");
 		expect(logTexts.join("\n")).toContain("ANTHROPIC_API_KEY");
@@ -68,6 +69,21 @@ describe("ai-review", () => {
 
 		expect(result.status).toBe(0);
 		expect(result.stdout).toContain("Inga ändringar att granska");
+	});
+
+	// Utan API-nyckel skulle ett anrop till modellen ge "kunde inte köras".
+	it("avslutar med statuskod 0 och anropar inte modellen när diffen är för stor", () => {
+		const diffPath = join(workFolder, "stor.patch");
+		writeFileSync(
+			diffPath,
+			`diff --git a/a.ts b/a.ts\n${"+const value = 1;\n".repeat(4_000)}`,
+		);
+
+		const result = runReview(diffPath);
+
+		expect(result.status).toBe(0);
+		expect(result.stdout).toContain("hoppades över");
+		expect(result.stdout).not.toContain("kunde inte köras");
 	});
 
 	it("avslutar med statuskod 1 och visar användningen när argumentet saknas", () => {

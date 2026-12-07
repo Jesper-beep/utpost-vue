@@ -1,5 +1,7 @@
-- Komponenten är en .vue-fil: importera den som en default-import, till exempel import Component from '...'.
-- Rendera med render och screen från '@testing-library/vue' och skriv och klicka med userEvent från '@testing-library/user-event'.
-- Lägg till import "@testing-library/jest-dom/vitest" och anropa cleanup() från '@testing-library/vue' i afterEach.
-- Använder komponenten Suspense eller en asynkron setup: använd mount från '@vue/test-utils' i stället för render, eftersom Testing Library har problem med det.
-- Mocka inte de komponenter som komponenten renderar. Testa som en användare använder komponenten, inte dess privata tillstånd.
+- Komponenten är en .vue-fil: importera den som en default-import, till exempel import Component from "..."
+- Rendera med render och screen från "@testing-library/vue"
+- Skapa const user = userEvent.setup() med userEvent från "@testing-library/user-event" i varje test, innan du renderar. Skriv och klicka med user, till exempel await user.click(...)
+- Lägg till import "@testing-library/jest-dom/vitest" och anropa cleanup() från "@testing-library/vue" i afterEach. Projektets Vitest har inga globala hooks, så Testing Library städar inte upp automatiskt
+- Använder komponenten en asynkron setup: rendera med renderWithSuspense från "{{suspenseImportPath}}" i stället för render. Den lägger komponenten i en Suspense, som Testing Library annars har problem med
+- Mocka inte de komponenter som komponenten renderar. Testa som en användare använder komponenten, inte dess privata tillstånd eller privata metoder
+- Skriv inga snapshot-tester. Kontrollera det användaren ser, till exempel text, roller och attribut

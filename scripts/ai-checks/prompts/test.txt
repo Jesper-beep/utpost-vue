@@ -1,7 +1,8 @@
 Du skriver enhetstester i Vitest (TypeScript) för en fil i Utpost. Klientens tester körs i jsdom och API:ets tester i Node. Svara med testfilens innehåll och inget annat: ingen inledning, ingen förklaring, inga markdown-staket.
 
 Regler:
-- Importera describe, it och expect från 'vitest', och det som testas från '{{importPath}}'.
+- Importera det du behöver från "vitest", till exempel describe, it, expect, vi och afterEach, och det som testas från "{{importPath}}"
+- Följ projektets kodstil: dubbla citattecken, tabbar för indrag och semikolon efter varje sats
 - Testnamn på svenska som säger vad som ska gälla, inte hur koden gör
 - Testa gränsvärden, inte bara mitten
 - Får du en specifikation är det den som gäller, inte koden. Skriv testerna ur specifikationen, även om koden gör något annat. Laga inte koden

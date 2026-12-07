@@ -1,12 +1,12 @@
 # AI-granskning av pull requests (M11)
-# Varje PR mot main: diffen under client/src och api/src skickas till en språkmodell, och svaret
-# postas som en kommentar på PR:en. Kommentaren är ett FÖRSLAG. Jobbet är aldrig ett krav i
+# Varje PR: diffen i källkoden (client, api, shared och functions) och nginx skickas till en språkmodell, och svaret
+# postas som en kommentar på PR:en. Kommentaren är ett förslag. Jobbet är aldrig ett krav i
 # branch protection och blir aldrig rött på grund av modellen: skriptet avslutar alltid med 0.
 name: AI-granskning
 
 on:
   pull_request:
-    types: [opened, synchronize] # ny PR och varje ny push till den – varje push ger en ny kommentar
+    types: [opened, synchronize, reopened, ready_for_review] # ny PR, varje ny push och när ett utkast blir klart - varje körning ger en ny kommentar
 
 # Minsta rättigheter: läsa koden och skriva en kommentar. Inte pusha, inte merga, inte godkänna.
 permissions:
@@ -23,69 +23,66 @@ jobs:
     name: AI-granskning (förslag)
     runs-on: ubuntu-latest
     # Inga forkar: en PR från en fork får inte se våra secrets, och en främling ska varken kunna
-    # styra modellen med sin diff eller köra anrop på vår räkning.
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    timeout-minutes: 15 # ett anrop får ta högst tio minuter med omförsök – ett som hänger ska inte äta Actions-minuter
+    # styra modellen med sin diff eller köra anrop på vår räkning. Utkast granskas inte, eftersom koden inte är klar än.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    timeout-minutes: 15 # ett anrop får ta högst tio minuter med omförsök - ett som hänger ska inte äta Actions-minuter
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Hämta koden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0 # hela historiken – annars finns inte main att jämföra med
+          fetch-depth: 0 # hela historiken - annars finns inte main att jämföra med
           persist-credentials: false # inget steg pushar, så GITHUB_TOKEN ska inte ligga kvar i .git/config
 
-      # Diffen mot målgrenen. Bara vår egen kod: lockfilen, bilder och genererade typer (client/src/gql)
-      # är brus och kostar tokens. Tre punkter (...) = det som ändrats på PR-grenen sedan den gick ut från main.
-      # Över 1 500 rader granskas inte: kvaliteten faller med storleken, och en så stor PR ska delas upp.
-      - name: Diffen
-        id: diff
+      # Diffen mot målgrenen. Bara vår egen kod: lockfilen, bilder, genererade typer (client/src/gql)
+      # och tester är brus och kostar tokens. Tre punkter (...) = det som ändrats på PR-grenen sedan den gick ut från main.
+      # Skriptet hoppar över en tom diff och en diff som är för stor.
+      - name: Ta fram diffen
         env:
           BASE_REF: ${{ github.base_ref }} # via env, aldrig inklistrat i skriptet
-        run: |
-          git diff "origin/$BASE_REF...HEAD" -- 'client/src/**' 'api/src/**' ':!client/src/gql/**' > diff.patch
-          RADER=$(wc -l < diff.patch)
-          echo "Diffen är $RADER rader"
-          if [ "$RADER" -gt 1500 ]; then
-            echo "_AI-granskningen hoppades över: diffen är $RADER rader (tak 1 500). Dela upp PR:en._" > review.md
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          elif [ "$RADER" -eq 0 ]; then
-            echo "_AI-granskningen hoppades över: inga ändringar under client/src eller api/src._" > review.md
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: git diff "origin/$BASE_REF...HEAD" -- 'client/src/**' 'client/router/**' 'client/nginx/**' 'api/src/**' 'shared/src/**' 'functions/src/**' ':!client/src/gql/**' ':!**/*.test.*' > diff.patch
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: steps.diff.outputs.skip != 'true'
+      - name: Installera Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
           cache: npm
       # Utan install-skript: granskningen behöver bara SDK:t, och ett beroende ska inte kunna köra egen kod här.
-      - run: npm ci --ignore-scripts
-        if: steps.diff.outputs.skip != 'true'
+      - name: Installera beroenden
+        run: npm ci --ignore-scripts
         continue-on-error: true # misslyckas installationen säger kommentaren att granskningen inte gav något svar
 
       # Nyckeln kommer ur repots secrets och finns bara i det här steget. Aldrig i koden, aldrig i loggen.
       # Saknas den skriver skriptet att granskningen inte kunde köras, i stället för att fela.
-      - name: Granska
-        if: steps.diff.outputs.skip != 'true'
+      - name: Granska diffen
         continue-on-error: true # även ett oväntat fel i skriptet får inte göra jobbet rött
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: npm run --silent ai:review -- diff.patch > review.md
 
-      - name: Kommentera
+      - name: Kommentera PR:en
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:
           script: |
-            const fs = require('fs')
-            const review = fs.existsSync('review.md') ? fs.readFileSync('review.md', 'utf8').trim() : ''
+            const fs = require("fs");
+            let review;
+
+            if (fs.existsSync("review.md")) {
+              review = fs.readFileSync("review.md", "utf8").trim();
+            } else {
+              review = "";
+            }
+
+            let body;
+
+            if (review !== "") {
+              body = review;
+            } else {
+              body = "AI-granskningen gav inget svar. Se körningens logg.";
+            }
+
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: [
-                '## 🤖 AI-granskning (förslag, inte beslut)',
-                '',
-                review || '_AI-granskningen gav inget svar. Se jobbets logg._',
-                '',
-                '---',
-                '_En människa granskar ändå koden. Håller ni inte med: svara på kommentaren med varför._',
-              ].join('\n'),
-            })
+              body,
+            });

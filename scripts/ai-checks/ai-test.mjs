@@ -1,33 +1,44 @@
-// Testgenerering: ber en språkmodell skriva Vitest-tester för en fil och skriver testfilen dit du anger. Använder https://github.com/jonatanhallenberg/utpost-ai-labb/blob/demo-onsdag-facit/scripts/ai-test.mjs som referens. Användning "npm run ai:test -- <källfil> <testfil>" - exempelvis `npm run ai:test -- client/src/lib/authentication-validation.{js,ts,vue} client/tests/lib/authentication-validation.ai.test.ts`
+// Testgenerering: ber en språkmodell skriva Vitest-tester för en fil och skriver testfilen dit du anger. Använder https://github.com/jonatanhallenberg/utpost-ai-labb/blob/demo-onsdag-facit/scripts/ai-test.mjs som referens. Användning "npm run ai:test -- <källfil> <testfil> [<specfil>]", där en specfil (.md eller .txt) beskriver vad koden ska göra och då styr testerna i stället för koden - exempelvis `npm run ai:test -- client/src/lib/authentication-validation.{js,ts,vue} client/tests/lib/authentication-validation.ai.test.ts`
 
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, extname } from "node:path";
 import { askClaude, TRUNCATED_ANSWER_NOTE } from "./lib/claude.mjs";
 import { createImportPath } from "./lib/create-import-path.mjs";
-import { readPrompt } from "./lib/read-prompt.mjs";
+import { readTaggedPrompt } from "./lib/read-prompt.mjs";
 import { readTextFile } from "./lib/read-text-file.mjs";
 import { saveLog } from "./lib/save-log.mjs";
 
 const SOURCE_EXTENSIONS = [".js", ".ts", ".vue"];
+const SPECIFICATION_EXTENSIONS = [".md", ".txt"];
 const DESTINATION_SUFFIX = ".test.ts";
+// Sökvägen utgår från repots rot, där npm run kör skriptet.
+const SUSPENSE_HELPER_PATH = "client/tests/helpers/render-with-suspense.ts";
 
-const createSystemPrompt = (importPath, isVueComponent) => {
-	const testPrompt = readPrompt("test.txt", { importPath });
+const createSystemPrompt = (sourcePath, destinationPath) => {
+	const testPrompt = readTaggedPrompt("uppgift", "test.txt", {
+		importPath: createImportPath(sourcePath, destinationPath),
+	});
 
-	if (isVueComponent) {
-		return `${testPrompt}\n${readPrompt("vue.txt")}`;
+	if (extname(sourcePath) === ".vue") {
+		const vuePrompt = readTaggedPrompt("vue", "vue.txt", {
+			suspenseImportPath: createImportPath(
+				SUSPENSE_HELPER_PATH,
+				destinationPath,
+			),
+		});
+		return `${testPrompt}\n\n${vuePrompt}`;
 	} else {
 		return testPrompt;
 	}
 };
 
 const createUserMessage = (sourcePath, source, specification) => {
-	const sourceSection = `Filen som ska testas (${sourcePath}):\n\n<kod>\n${source}\n</kod>`;
+	const sourceSection = `<kod>\n${source}\n</kod>`;
 
 	if (specification === null) {
-		return sourceSection;
+		return `${sourceSection}\n\nSkriv tester för filen ${sourcePath} ovan.`;
 	} else {
-		return `Specifikationen:\n\n<spec>\n${specification}\n</spec>\n\n${sourceSection}`;
+		return `<spec>\n${specification}\n</spec>\n\n${sourceSection}\n\nSkriv tester för filen ${sourcePath} ovan, utifrån specifikationen.`;
 	}
 };
 
@@ -35,10 +46,23 @@ const removeCodeFence = (text) => {
 	return text.replace(/^```[a-z]*\n/, "").replace(/\n```\s*$/, "");
 };
 
-const validatePaths = (sourcePath, destinationPath) => {
+const formatExtensions = (extensions) => {
+	return new Intl.ListFormat("sv", { type: "disjunction" }).format(extensions);
+};
+
+const validatePaths = (sourcePath, destinationPath, specificationPath) => {
 	if (!SOURCE_EXTENSIONS.includes(extname(sourcePath))) {
 		throw new Error(
-			`Källfilen måste sluta på ${new Intl.ListFormat("sv", { type: "disjunction" }).format(SOURCE_EXTENSIONS)}.`,
+			`Källfilen måste sluta på ${formatExtensions(SOURCE_EXTENSIONS)}.`,
+		);
+	}
+
+	if (
+		specificationPath !== undefined &&
+		!SPECIFICATION_EXTENSIONS.includes(extname(specificationPath))
+	) {
+		throw new Error(
+			`Specifikationen måste sluta på ${formatExtensions(SPECIFICATION_EXTENSIONS)}, eftersom innehållet skickas till språkmodellen.`,
 		);
 	}
 
@@ -73,10 +97,7 @@ const generateTests = async (
 	}
 
 	const { isTruncated, text } = await askClaude({
-		system: createSystemPrompt(
-			createImportPath(sourcePath, destinationPath),
-			extname(sourcePath) === ".vue",
-		),
+		system: createSystemPrompt(sourcePath, destinationPath),
 		user: createUserMessage(sourcePath, source, specification),
 	});
 
@@ -95,7 +116,7 @@ const generateTestFile = async (
 	specificationPath,
 ) => {
 	try {
-		validatePaths(sourcePath, destinationPath);
+		validatePaths(sourcePath, destinationPath, specificationPath);
 
 		const tests = await generateTests(
 			sourcePath,

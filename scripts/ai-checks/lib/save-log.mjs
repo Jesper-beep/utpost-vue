@@ -1,4 +1,4 @@
-// Sparar svaret eller felet från ett AI-skript som en textfil i scripts/ai-checks/logs, med körningens datum och tid i namnet.
+// Sparar svaret eller felet från ett AI-skript i scripts/ai-checks/logs, med körningens datum och tid i namnet.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +18,7 @@ const getLogsPath = () => {
 };
 
 // Loggen är en bisak: misslyckas den varnar vi, så att ett lyckat svar inte går förlorat.
-export const saveLog = (scriptName, text) => {
+export const saveLog = (scriptName, text, fileExtension = ".txt") => {
 	try {
 		const logsPath = getLogsPath();
 		mkdirSync(logsPath, { recursive: true });
@@ -27,7 +27,10 @@ export const saveLog = (scriptName, text) => {
 			.toLocaleString("sv-SE")
 			.replace(" ", "_")
 			.replaceAll(":", "-");
-		const filePath = join(logsPath, `${scriptName}_${timestamp}.txt`);
+		const filePath = join(
+			logsPath,
+			`${scriptName}_${timestamp}${fileExtension}`,
+		);
 		writeFileSync(filePath, text);
 		console.error(`${scriptName}: sparade loggen i ${filePath}`);
 	} catch (error) {

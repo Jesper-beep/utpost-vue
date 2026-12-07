@@ -1,6 +1,7 @@
 // Ett anrop till språkmodellen som ai-review.mjs, ai-test.mjs och ai-explain.mjs delar. Använder https://github.com/jonatanhallenberg/utpost-ai-labb/blob/demo-onsdag-facit/scripts/lib/claude.mjs som referens.
 
 import Anthropic from "@anthropic-ai/sdk";
+import { formatNumber } from "./format-number.mjs";
 
 // Pris: $4 per miljon tokens in och $20 per miljon tokens ut, där tänkandet räknas som ut.
 // Byter ni modell: gör om utvärderingen.
@@ -16,7 +17,7 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const REQUEST_TIMEOUT_MILLISECONDS = 300_000;
 const MAX_RETRIES = 1;
 
-export const TRUNCATED_ANSWER_NOTE = `Svaret kortades av vid ${MAX_TOKENS.toLocaleString("sv-SE")} tokens, så det kan vara ofullständigt.`;
+export const TRUNCATED_ANSWER_NOTE = `Svaret kortades av vid ${formatNumber(MAX_TOKENS)} tokens, så det kan vara ofullständigt.`;
 
 const requireApiKey = () => {
 	if (!process.env.ANTHROPIC_API_KEY) {

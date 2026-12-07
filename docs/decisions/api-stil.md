@@ -23,6 +23,32 @@ Backenden är omarbetad, se [dokumentet om backenden](../backend.md). Siffrorna 
 
 `GET /api/tours` gjorde över 200 frågor för 50 turer. Nu hämtar en enda fråga turerna med användare, guide, bilder och mätpunkter. GraphQL var redan lagat med DataLoader i M5.
 
+### Uppdatering 1 december 2026
+
+Vi ändrar principen för hur vi hämtar data: GraphQL används för alla läsningar och REST för alla skrivningar.
+
+Det gäller även läsningar som bara kräver ett enda anrop, till exempel guidelistan, guidesidan och tursidan. Idag hämtar de sin data via REST med hjälp av funktionen `bigFetch`.
+
+#### Varför gör vi ändringen?
+
+`bigFetch` fångar upp alla fel och returnerar en tom lista. Om någon till exempel öppnar en guide som inte finns kraschar sidan och visar ingenting.
+
+Med GraphQL-klienten urql får vi i stället ett `error`-värde som sidan kan hantera och visa för användaren. Det innebär också att vi får ett gemensamt sätt att hantera fel och en tydlig princip för alla läsningar.
+
+Vi förväntar oss däremot ingen märkbar skillnad i laddningstid vid första sidladdningen, eftersom det blir ett anrop både före och efter ändringen. För att verifiera det kör vi `npm run performance` före och efter flytten.
+
+#### Plan
+
+1. Guidelistan flyttas först. Den kräver inga ändringar i API:et
+2. Vi lägger till fältet `body` på `Guide` i schemat. Det gör att även guidesidan kan flyttas. Innehållet hämtas från CMS:et
+3. Tursidan flyttas. Efter en bilduppladdning hämtar vi turen på nytt
+4. Vi tar bort `bigFetch`
+
+#### Att hålla koll på
+
+- REST-skrivningar uppdaterar inte urql:s cache. Eftersom urql inte känner till ändringarna behöver vi själva hämta om de queries som påverkas efter en skrivning
+- Fler läsningar innebär fler GraphQL-anrop. Gränsen på 100 anrop per fält, IP-adress och 15 minuter kan därför bli relevant. Vi behöver ta ställning till den innan vi genomför flytten
+
 ### Varför
 
 - GraphQL sparar anrop. Startsidan går från 4 anrop till 1 (React-appen gör 5). Databasen gör lika många frågor som förut (4), så det är nätverket som vinner

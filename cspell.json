@@ -15,7 +15,8 @@
 		"node_modules",
 		"dist",
 		"package-lock.json",
-		"client/src/gql"
+		"client/src/gql",
+		"scripts/ai-checks/logs"
 	],
 	"import": ["@cspell/dict-sv/cspell-ext.json"],
 	"language": "en,sv",
@@ -160,6 +161,7 @@
 		"bfcache",
 		"spindla",
 		"noarchive",
-		"noimageindex"
+		"noimageindex",
+		"claude"
 	]
 }

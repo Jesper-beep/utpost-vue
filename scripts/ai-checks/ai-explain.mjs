@@ -1,7 +1,8 @@
 // Förklarar varför en körning blev röd. Ger loggen från en körning (workflow run) till en språkmodell och skriver förklaringen till stdout (standard out). Använder https://github.com/jonatanhallenberg/utpost-ai-labb/blob/demo-onsdag-facit/scripts/ai-explain.mjs som referens. Användning "npm run ai:explain -- <loggfil>". Varje förklaring visas i terminalen och sparas automatiskt i scripts/ai-checks/logs.
 
 import { askClaude, TRUNCATED_ANSWER_NOTE } from "./lib/claude.mjs";
-import { readPrompt } from "./lib/read-prompt.mjs";
+import { formatNumber } from "./lib/format-number.mjs";
+import { readSystemPrompt } from "./lib/read-prompt.mjs";
 import { readTextFile } from "./lib/read-text-file.mjs";
 import { saveLog } from "./lib/save-log.mjs";
 
@@ -19,10 +20,8 @@ const explainLog = async (logPath) => {
 		"ai-explain: skickar loggen till Anthropic. Kör aldrig skriptet på en logg med lösenord eller nycklar.",
 	);
 	const { isTruncated, text } = await askClaude({
-		system: ["project-context.txt", "explain.txt", "response-style.txt"]
-			.map((name) => readPrompt(name))
-			.join("\n\n"),
-		user: `Loggen från den misslyckade körningen:\n\n<logg>\n${logTail}\n</logg>`,
+		system: readSystemPrompt("explain.txt"),
+		user: `<logg>\n${logTail}\n</logg>\n\nLoggen ovan kommer från den misslyckade körningen. Förklara varför den blev röd.`,
 	});
 	const sections = [text];
 
@@ -32,7 +31,7 @@ const explainLog = async (logPath) => {
 
 	if (fullLog.length > MAX_LOG_CHARACTERS) {
 		sections.push(
-			`Loggen var ${fullLog.length.toLocaleString("sv-SE")} tecken. Bara de sista ${MAX_LOG_CHARACTERS.toLocaleString("sv-SE")} skickades.`,
+			`Loggen var ${formatNumber(fullLog.length)} tecken. Bara de sista ${formatNumber(MAX_LOG_CHARACTERS)} skickades.`,
 		);
 	}
 
