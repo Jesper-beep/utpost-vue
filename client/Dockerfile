@@ -15,7 +15,7 @@ RUN npm run build --workspace=client
 FROM nginxinc/nginx-unprivileged:stable-alpine-slim
 
 USER root
-RUN apk upgrade --no-cache musl musl-utils zlib
+RUN apk upgrade --no-cache
 RUN apk add --no-cache --upgrade nginx
 USER nginx
 
