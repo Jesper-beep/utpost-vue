@@ -1,5 +1,6 @@
 {
 	"devDependencies": {
+		"@anthropic-ai/sdk": "1.17.0",
 		"@biomejs/biome": "2.6.8",
 		"@cspell/dict-sv": "^2.3.2",
 		"@lhci/cli": "^0.16.1",
@@ -20,6 +21,9 @@
 	},
 	"private": true,
 	"scripts": {
+		"ai:explain": "node scripts/ai-checks/ai-explain.mjs",
+		"ai:review": "node scripts/ai-checks/ai-review.mjs",
+		"ai:test": "node scripts/ai-checks/ai-test.mjs",
 		"build": "npm run build --workspace=client",
 		"cms:migrate-guides": "node --env-file-if-exists=.env --env-file-if-exists=api/.env scripts/cms-migrate-guides.mjs",
 		"cms:setup": "node --env-file-if-exists=.env scripts/cms-setup.mjs",
