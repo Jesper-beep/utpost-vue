@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import {
 	computed,
+	type FunctionalComponent,
 	h,
 	nextTick,
 	onBeforeUnmount,
 	onMounted,
 	ref,
-	watch,
-	type FunctionalComponent,
 	type VNode,
-} from 'vue';
+	watch,
+} from "vue";
 import { RouterLink } from "vue-router";
 import type { Notice } from "../lib/notices.js";
 import RichText from "./RichText.vue";
@@ -24,10 +24,10 @@ const props = defineProps<{
 
 const ROTATION_INTERVAL_MS = 8000;
 
-type Level = 'info' | 'varning';
+type Level = "info" | "varning";
 
 function levelOf(notice: Notice): Level {
-	return notice.level === 'varning' ? 'varning' : 'info';
+	return notice.level === "varning" ? "varning" : "info";
 }
 
 /* ------------------------------------------------------------------ */
@@ -69,9 +69,15 @@ const visibleNotices = computed(() =>
 	(props.notices ?? []).filter((notice) => !dismissedIds.value.has(notice.id)),
 );
 const count = computed(() => visibleNotices.value.length);
-const activeIndex = computed(() => (index.value < count.value ? index.value : 0));
-const current = computed<Notice | undefined>(() => visibleNotices.value[activeIndex.value]);
-const currentLevel = computed<Level>(() => (current.value ? levelOf(current.value) : 'info'));
+const activeIndex = computed(() =>
+	index.value < count.value ? index.value : 0,
+);
+const current = computed<Notice | undefined>(
+	() => visibleNotices.value[activeIndex.value],
+);
+const currentLevel = computed<Level>(() =>
+	current.value ? levelOf(current.value) : "info",
+);
 
 const isMounted = ref(false);
 const userStopped = ref(false);
@@ -94,7 +100,7 @@ const isAdvancing = computed(
 		!isFocusWithin.value,
 );
 
-const ariaLive = computed(() => (isAdvancing.value ? 'off' : 'polite'));
+const ariaLive = computed(() => (isAdvancing.value ? "off" : "polite"));
 
 /* ------------------------------------------------------------------ */
 /* Automatiskt byte                                                     */
@@ -180,14 +186,14 @@ function onMotionChange(event: MediaQueryListEvent): void {
 }
 
 onMounted(() => {
-	motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+	motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 	prefersReducedMotion.value = motionQuery.matches;
-	motionQuery.addEventListener('change', onMotionChange);
+	motionQuery.addEventListener("change", onMotionChange);
 	isMounted.value = true;
 });
 
 onBeforeUnmount(() => {
-	motionQuery?.removeEventListener('change', onMotionChange);
+	motionQuery?.removeEventListener("change", onMotionChange);
 	clearTimer();
 });
 </script>
@@ -211,6 +217,7 @@ onBeforeUnmount(() => {
 					viewBox="0 0 24 24"
 					width="24"
 					height="24"
+					aria-hidden="true"
 					focusable="false"
 				>
 					<path
@@ -220,12 +227,36 @@ onBeforeUnmount(() => {
 						stroke-width="2"
 						stroke-linejoin="round"
 					/>
-					<path d="M12 9.5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+					<path
+						d="M12 9.5v5"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+					/>
 					<circle cx="12" cy="17.5" r="1.25" fill="currentColor" />
 				</svg>
-				<svg v-else viewBox="0 0 24 24" width="24" height="24" focusable="false">
-					<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2" />
-					<path d="M12 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+				<svg
+					v-else
+					viewBox="0 0 24 24"
+					width="24"
+					height="24"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<circle
+						cx="12"
+						cy="12"
+						r="9.5"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+					/>
+					<path
+						d="M12 11v6"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+					/>
 					<circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
 				</svg>
 			</span>
@@ -246,12 +277,7 @@ onBeforeUnmount(() => {
 				</div>
 
 				<div class="notice-bar__live" :aria-live="ariaLive">
-					<div
-						:key="current.id"
-						class="notice-bar__slide"
-						role="group"
-						:aria-label="`Notis ${activeIndex + 1} av ${count}`"
-					>
+					<div :key="current.id" class="notice-bar__slide">
 						<NoticeContent :notice="current" />
 					</div>
 				</div>
@@ -264,7 +290,13 @@ onBeforeUnmount(() => {
 					aria-label="Föregående notis"
 					@click="showPrevious"
 				>
-					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						aria-hidden="true"
+						focusable="false"
+					>
 						<path
 							d="m15 5-7 7 7 7"
 							fill="none"
@@ -275,14 +307,22 @@ onBeforeUnmount(() => {
 						/>
 					</svg>
 				</button>
-				<span class="notice-bar__counter" aria-hidden="true">{{ activeIndex + 1 }} / {{ count }}</span>
+				<span class="notice-bar__counter"
+					>{{ activeIndex + 1 }} / {{ count }}</span
+				>
 				<button
 					type="button"
 					class="notice-bar__button"
 					aria-label="Nästa notis"
 					@click="showNext"
 				>
-					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						aria-hidden="true"
+						focusable="false"
+					>
 						<path
 							d="m9 5 7 7-7 7"
 							fill="none"
@@ -301,7 +341,13 @@ onBeforeUnmount(() => {
 				:aria-label="`Stäng notisen: ${current.title}`"
 				@click="dismissCurrent"
 			>
-				<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+				<svg
+					viewBox="0 0 24 24"
+					width="20"
+					height="20"
+					aria-hidden="true"
+					focusable="false"
+				>
 					<path
 						d="M6 6l12 12M18 6 6 18"
 						fill="none"
