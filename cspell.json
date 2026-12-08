@@ -162,6 +162,8 @@
 		"spindla",
 		"noarchive",
 		"noimageindex",
-		"claude"
+		"claude",
+		"fokusmarkering",
+		"rawfile"
 	]
 }
