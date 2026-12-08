@@ -70,11 +70,6 @@
 		overscroll-behavior: none;
 	}
 
-	/* Notisfältet ligger kvar överst, så ett fokuserat element får inte hamna under det. Värdet är en uppskattning av fältets höjd. */
-	html:has(.notice-bar) {
-		scroll-padding-block-start: 6rem;
-	}
-
 	body {
 		position: relative;
 		min-inline-size: 20rem;
