@@ -92,9 +92,10 @@ const isMounted = ref(false);
 const prefersReducedMotion = ref(false);
 const isHovering = ref(false);
 const isFocusWithin = ref(false);
+const isPaused = ref(false);
 
 const isAdvancing = computed(() => {
-	if (!isMounted.value || prefersReducedMotion.value) {
+	if (!isMounted.value || prefersReducedMotion.value || isPaused.value) {
 		return false;
 	}
 	if (isHovering.value || isFocusWithin.value) {
@@ -143,6 +144,17 @@ const dismissCurrent = (): void => {
 	} else {
 		index.value = 0;
 	}
+};
+
+const pauseLabel = computed(() => {
+	if (isPaused.value) {
+		return "Starta bytet av notiser";
+	}
+	return "Pausa bytet av notiser";
+});
+
+const togglePause = (): void => {
+	isPaused.value = !isPaused.value;
 };
 
 // Bara musen pausar. En pekskärm skickar ingen leave-händelse förrän användaren trycker någon annanstans.
@@ -263,6 +275,47 @@ onBeforeUnmount(() => {
 					</div>
 				</div>
 			</div>
+
+			<button
+				v-if="count > 1"
+				type="button"
+				class="notice-bar__button"
+				:aria-label="pauseLabel"
+				@click="togglePause"
+			>
+				<svg
+					v-if="isPaused"
+					class="notice-bar__button-icon"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<path
+						d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"
+					/>
+					<circle cx="12" cy="12" r="10" />
+				</svg>
+				<svg
+					v-else
+					class="notice-bar__button-icon"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<circle cx="12" cy="12" r="10" />
+					<path d="M10 15V9M14 15V9" />
+				</svg>
+			</button>
 
 			<button
 				type="button"
