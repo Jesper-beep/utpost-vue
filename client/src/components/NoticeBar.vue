@@ -3,7 +3,6 @@ import {
 	computed,
 	type FunctionalComponent,
 	h,
-	nextTick,
 	onBeforeUnmount,
 	onMounted,
 	ref,
@@ -32,24 +31,26 @@ const getLevel = (notice: Notice): Level => {
 };
 
 const NoticeContent: FunctionalComponent<{ notice: Notice }> = ({ notice }) => {
-	const children: VNode[] = [
+	const heading: VNode[] = [
 		h("p", { class: "notice-bar__title" }, notice.title),
-		h(RichText, { blocks: notice.body }),
 	];
 
 	if (notice.guideSlug) {
-		children.push(
-			h("p", { class: "notice-bar__more" }, [
-				h(
-					RouterLink,
-					{ class: "notice-bar__link", to: `/guider/${notice.guideSlug}` },
-					() => "Läs mer i guiden",
-				),
-			]),
+		heading.push(
+			h(
+				RouterLink,
+				{ class: "notice-bar__link", to: `/guider/${notice.guideSlug}` },
+				() => "Läs mer i guiden",
+			),
 		);
 	}
 
-	return h("div", { class: "notice-bar__content" }, children);
+	return h("div", { class: "notice-bar__content" }, [
+		h("div", { class: "notice-bar__heading" }, heading),
+		h("div", { class: "notice-bar__description" }, [
+			h(RichText, { blocks: notice.body }),
+		]),
+	]);
 };
 NoticeContent.props = ["notice"];
 
@@ -88,16 +89,12 @@ const currentLevel = computed<Level>(() => {
 });
 
 const isMounted = ref(false);
-const userStopped = ref(false);
 const prefersReducedMotion = ref(false);
 const isHovering = ref(false);
 const isFocusWithin = ref(false);
 
 const isAdvancing = computed(() => {
-	if (!isMounted.value) {
-		return false;
-	}
-	if (userStopped.value || prefersReducedMotion.value) {
+	if (!isMounted.value || prefersReducedMotion.value) {
 		return false;
 	}
 	if (isHovering.value || isFocusWithin.value) {
@@ -132,31 +129,6 @@ watch([isAdvancing, currentIdentifier], ([advancing]) => {
 		}, ROTATION_INTERVAL_MILLISECONDS);
 	}
 });
-
-const stopRotation = async (): Promise<void> => {
-	if (userStopped.value) {
-		return;
-	}
-	userStopped.value = true;
-	// Utropet hinner bli polite innan innehållet byts.
-	await nextTick();
-};
-
-const showPrevious = async (): Promise<void> => {
-	await stopRotation();
-	if (count.value === 0) {
-		return;
-	}
-	index.value = (activeIndex.value - 1 + count.value) % count.value;
-};
-
-const showNext = async (): Promise<void> => {
-	await stopRotation();
-	if (count.value === 0) {
-		return;
-	}
-	index.value = (activeIndex.value + 1) % count.value;
-};
 
 const dismissCurrent = (): void => {
 	const notice = current.value;
@@ -239,54 +211,37 @@ onBeforeUnmount(() => {
 		@focusin="isFocusWithin = true"
 		@focusout="onFocusOut"
 	>
-		<div class="notice-bar__inner">
-			<span class="notice-bar__icon" aria-hidden="true">
+		<div class="container notice-bar__inner">
+			<span class="notice-bar__icon">
 				<svg
 					v-if="currentLevel === 'varning'"
+					class="notice-bar__level-icon"
 					viewBox="0 0 24 24"
-					width="24"
-					height="24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
 					aria-hidden="true"
 					focusable="false"
 				>
-					<path
-						d="M12 3 2 20.5h20L12 3Z"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linejoin="round"
-					/>
-					<path
-						d="M12 9.5v5"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-					/>
-					<circle cx="12" cy="17.5" r="1.25" fill="currentColor" />
+					<circle cx="12" cy="12" r="10" />
+					<path d="M12 8v4M12 16h.01" />
 				</svg>
 				<svg
 					v-else
+					class="notice-bar__level-icon"
 					viewBox="0 0 24 24"
-					width="24"
-					height="24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
 					aria-hidden="true"
 					focusable="false"
 				>
-					<circle
-						cx="12"
-						cy="12"
-						r="9.5"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-					/>
-					<path
-						d="M12 11v6"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-					/>
-					<circle cx="12" cy="7.5" r="1.25" fill="currentColor" />
+					<circle cx="12" cy="12" r="10" />
+					<path d="M12 16v-4M12 8h.01" />
 				</svg>
 			</span>
 
@@ -309,58 +264,6 @@ onBeforeUnmount(() => {
 				</div>
 			</div>
 
-			<div v-if="count > 1" class="notice-bar__nav">
-				<button
-					type="button"
-					class="notice-bar__button"
-					aria-label="Föregående notis"
-					@click="showPrevious"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						width="20"
-						height="20"
-						aria-hidden="true"
-						focusable="false"
-					>
-						<path
-							d="m15 5-7 7 7 7"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.25"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						/>
-					</svg>
-				</button>
-				<span class="notice-bar__counter"
-					>{{ activeIndex + 1 }} / {{ count }}</span
-				>
-				<button
-					type="button"
-					class="notice-bar__button"
-					aria-label="Nästa notis"
-					@click="showNext"
-				>
-					<svg
-						viewBox="0 0 24 24"
-						width="20"
-						height="20"
-						aria-hidden="true"
-						focusable="false"
-					>
-						<path
-							d="m9 5 7 7-7 7"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.25"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						/>
-					</svg>
-				</button>
-			</div>
-
 			<button
 				type="button"
 				class="notice-bar__button notice-bar__close"
@@ -368,19 +271,17 @@ onBeforeUnmount(() => {
 				@click="dismissCurrent"
 			>
 				<svg
+					class="notice-bar__button-icon"
 					viewBox="0 0 24 24"
-					width="20"
-					height="20"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
 					aria-hidden="true"
 					focusable="false"
 				>
-					<path
-						d="M6 6l12 12M18 6 6 18"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.25"
-						stroke-linecap="round"
-					/>
+					<path d="M18 6 6 18M6 6l12 12" />
 				</svg>
 			</button>
 		</div>
@@ -394,14 +295,9 @@ onBeforeUnmount(() => {
 	--notice-bar-accent: #1f5f99;
 	--notice-bar-hover: rgb(15 42 68 / 0.1);
 
-	position: sticky;
-	inset-block-start: 0;
-	z-index: 100;
 	background: var(--notice-bar-background);
 	color: var(--notice-bar-foreground);
-	border-block-end: 3px solid var(--notice-bar-accent);
-	font-size: 0.9375rem;
-	line-height: 1.45;
+	font-size: 1rem;
 }
 
 .notice-bar--varning {
@@ -414,18 +310,15 @@ onBeforeUnmount(() => {
 .notice-bar__inner {
 	display: flex;
 	align-items: center;
-	max-inline-size: 72rem;
-	margin-inline: auto;
-	padding-block: 0.5rem;
 
 	@media (width >= 48rem) {
-		gap: 0.75rem;
-		padding-inline: 1rem;
+		gap: 1.25rem;
+		padding-block: 0.5rem;
 	}
 
 	@media (width < 48rem) {
-		gap: 0.5rem;
-		padding-inline: 0.75rem;
+		gap: 0.75rem;
+		padding-block: 1rem;
 	}
 }
 
@@ -433,6 +326,16 @@ onBeforeUnmount(() => {
 	display: inline-flex;
 	flex: none;
 	color: var(--notice-bar-accent);
+}
+
+.notice-bar__button-icon {
+	inline-size: 2rem;
+	block-size: 2rem;
+}
+
+.notice-bar__level-icon {
+	inline-size: 4rem;
+	block-size: 4rem;
 }
 
 .notice-bar__stage {
@@ -452,46 +355,24 @@ onBeforeUnmount(() => {
 	pointer-events: none;
 }
 
-.notice-bar__nav {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 0.25rem;
-}
-
-.notice-bar__counter {
-	font-size: 0.875rem;
-	font-variant-numeric: tabular-nums;
-
-	@media (width >= 48rem) {
-		min-inline-size: 2.75rem;
-		text-align: center;
-	}
-
-	/* Räknaren göms för ögat men läses fortfarande upp av skärmläsare. */
-	@media (width < 48rem) {
-		position: absolute;
-		overflow: hidden;
-		inline-size: 1px;
-		block-size: 1px;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-}
-
 .notice-bar__button {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	inline-size: 2.5rem;
-	block-size: 2.5rem;
-	/* Kanten syns i Windows läge med tvingade färger. */
+	inline-size: 3rem;
+	block-size: 3rem;
+
 	border: 1px solid transparent;
 	border-radius: 0.375rem;
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
+}
+
+.notice-bar__close {
+	position: relative;
+	inset-inline-end: -0.625rem;
 }
 
 .notice-bar__button:hover {
@@ -504,12 +385,50 @@ onBeforeUnmount(() => {
 }
 
 /* Innehållet ritas av en render-funktion och av RichText, så reglerna behöver :deep. */
-.notice-bar__stage :deep(.notice-bar__content > * + *) {
-	margin-block-start: 0.25rem;
+.notice-bar__stage :deep(.notice-bar__content) {
+	display: grid;
+	row-gap: 0.125rem;
+}
+
+.notice-bar__stage :deep(.notice-bar__heading) {
+	display: flex;
+	align-items: baseline;
+	gap: 0.25rem 1rem;
+	min-inline-size: 0;
+
+	@media (width >= 48rem) {
+		flex-wrap: nowrap;
+	}
+
+	@media (width < 48rem) {
+		flex-wrap: wrap;
+	}
 }
 
 .notice-bar__stage :deep(.notice-bar__title) {
+	min-inline-size: 0;
+	font-size: 1.25rem;
 	font-weight: 700;
+	line-height: 1.25;
+
+	@media (width >= 48rem) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.notice-bar__stage :deep(.notice-bar__description) {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.notice-bar__stage :deep(.notice-bar__link) {
+	flex: none;
+	font-size: 0.875rem;
 }
 
 .notice-bar__stage :deep(.notice-bar__link),
