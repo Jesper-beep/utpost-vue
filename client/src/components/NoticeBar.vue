@@ -14,25 +14,22 @@ import { RouterLink } from "vue-router";
 import type { Notice } from "../lib/notices.js";
 import RichText from "./RichText.vue";
 
-const props = defineProps<{
+interface Props {
 	notices: Notice[];
-}>();
+}
 
-/* ------------------------------------------------------------------ */
-/* Inställningar                                                        */
-/* ------------------------------------------------------------------ */
+const props = defineProps<Props>();
 
-const ROTATION_INTERVAL_MS = 8000;
+const ROTATION_INTERVAL_MILLISECONDS = 8000;
 
 type Level = "info" | "varning";
 
-function levelOf(notice: Notice): Level {
-	return notice.level === "varning" ? "varning" : "info";
-}
-
-/* ------------------------------------------------------------------ */
-/* Rendering av notisens innehåll                                       */
-/* ------------------------------------------------------------------ */
+const getLevel = (notice: Notice): Level => {
+	if (notice.level === "varning") {
+		return "varning";
+	}
+	return "info";
+};
 
 const NoticeContent: FunctionalComponent<{ notice: Notice }> = ({ notice }) => {
 	const children: VNode[] = [
@@ -56,28 +53,39 @@ const NoticeContent: FunctionalComponent<{ notice: Notice }> = ({ notice }) => {
 };
 NoticeContent.props = ["notice"];
 
-/* ------------------------------------------------------------------ */
-/* Tillstånd                                                            */
-/* ------------------------------------------------------------------ */
-
-const rootEl = ref<HTMLElement | null>(null);
-
-const dismissedIds = ref(new Set<string>());
+const rootElement = ref<HTMLElement | null>(null);
+const dismissedIdentifiers = ref(new Set<string>());
 const index = ref(0);
 
 const visibleNotices = computed(() =>
-	(props.notices ?? []).filter((notice) => !dismissedIds.value.has(notice.id)),
+	props.notices.filter((notice) => !dismissedIdentifiers.value.has(notice.id)),
 );
 const count = computed(() => visibleNotices.value.length);
-const activeIndex = computed(() =>
-	index.value < count.value ? index.value : 0,
-);
+
+const activeIndex = computed(() => {
+	if (index.value < count.value) {
+		return index.value;
+	}
+	return 0;
+});
+
 const current = computed<Notice | undefined>(
 	() => visibleNotices.value[activeIndex.value],
 );
-const currentLevel = computed<Level>(() =>
-	current.value ? levelOf(current.value) : "info",
-);
+
+const currentIdentifier = computed(() => {
+	if (current.value === undefined) {
+		return null;
+	}
+	return current.value.id;
+});
+
+const currentLevel = computed<Level>(() => {
+	if (current.value === undefined) {
+		return "info";
+	}
+	return getLevel(current.value);
+});
 
 const isMounted = ref(false);
 const userStopped = ref(false);
@@ -85,105 +93,111 @@ const prefersReducedMotion = ref(false);
 const isHovering = ref(false);
 const isFocusWithin = ref(false);
 
-/**
- * Sant medan notiserna faktiskt byts automatiskt. Under paus (mus eller
- * fokus i fältet) byts de inte. Då står utropet på polite, så att en
- * notis som visas efter att användaren stängt en annan blir uppläst.
- */
-const isAdvancing = computed(
-	() =>
-		isMounted.value &&
-		!userStopped.value &&
-		!prefersReducedMotion.value &&
-		count.value > 1 &&
-		!isHovering.value &&
-		!isFocusWithin.value,
-);
+const isAdvancing = computed(() => {
+	if (!isMounted.value) {
+		return false;
+	}
+	if (userStopped.value || prefersReducedMotion.value) {
+		return false;
+	}
+	if (isHovering.value || isFocusWithin.value) {
+		return false;
+	}
+	return count.value > 1;
+});
 
-const ariaLive = computed(() => (isAdvancing.value ? "off" : "polite"));
-
-/* ------------------------------------------------------------------ */
-/* Automatiskt byte                                                     */
-/* ------------------------------------------------------------------ */
+// Utropet står på polite när notiserna inte byts, så att en notis som visas efter att användaren stängt en annan blir uppläst.
+const ariaLive = computed(() => {
+	if (isAdvancing.value) {
+		return "off";
+	}
+	return "polite";
+});
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-function clearTimer(): void {
+const clearTimer = (): void => {
 	if (timer !== undefined) {
 		clearTimeout(timer);
 		timer = undefined;
 	}
-}
+};
 
-// Startar om nedräkningen varje gång notisen byts eller pausen ändras.
-watch([isAdvancing, () => current.value?.id], ([advancing]) => {
+// Nedräkningen startar om varje gång notisen byts eller pausen ändras.
+watch([isAdvancing, currentIdentifier], ([advancing]) => {
 	clearTimer();
 	if (advancing) {
 		timer = setTimeout(() => {
 			index.value = (activeIndex.value + 1) % count.value;
-		}, ROTATION_INTERVAL_MS);
+		}, ROTATION_INTERVAL_MILLISECONDS);
 	}
 });
 
-/* ------------------------------------------------------------------ */
-/* Användarens åtgärder                                                 */
-/* ------------------------------------------------------------------ */
-
-async function stopRotation(): Promise<void> {
-	if (userStopped.value) return;
-	userStopped.value = true;
-	// Låt aria-live hinna bli polite innan innehållet byts.
-	await nextTick();
-}
-
-async function showPrevious(): Promise<void> {
-	await stopRotation();
-	if (count.value === 0) return;
-	index.value = (activeIndex.value - 1 + count.value) % count.value;
-}
-
-async function showNext(): Promise<void> {
-	await stopRotation();
-	if (count.value === 0) return;
-	index.value = (activeIndex.value + 1) % count.value;
-}
-
-function dismissCurrent(): void {
-	const notice = current.value;
-	if (!notice) return;
-	const position = activeIndex.value;
-	dismissedIds.value.add(notice.id);
-	// Nästa notis glider in på samma plats. Efter den sista visas den första.
-	index.value = position < count.value ? position : 0;
-}
-
-function onFocusOut(event: FocusEvent): void {
-	const next = event.relatedTarget as Node | null;
-	if (!next || !rootEl.value?.contains(next)) {
-		isFocusWithin.value = false;
+const stopRotation = async (): Promise<void> => {
+	if (userStopped.value) {
+		return;
 	}
-}
+	userStopped.value = true;
+	// Utropet hinner bli polite innan innehållet byts.
+	await nextTick();
+};
+
+const showPrevious = async (): Promise<void> => {
+	await stopRotation();
+	if (count.value === 0) {
+		return;
+	}
+	index.value = (activeIndex.value - 1 + count.value) % count.value;
+};
+
+const showNext = async (): Promise<void> => {
+	await stopRotation();
+	if (count.value === 0) {
+		return;
+	}
+	index.value = (activeIndex.value + 1) % count.value;
+};
+
+const dismissCurrent = (): void => {
+	const notice = current.value;
+	if (notice === undefined) {
+		return;
+	}
+	const position = activeIndex.value;
+	dismissedIdentifiers.value.add(notice.id);
+	// Nästa notis tar samma plats. Efter den sista visas den första.
+	if (position < count.value) {
+		index.value = position;
+	} else {
+		index.value = 0;
+	}
+};
+
+const onFocusOut = (event: FocusEvent): void => {
+	const next = event.relatedTarget;
+	const root = rootElement.value;
+	if (next instanceof Node && root !== null && root.contains(next)) {
+		return;
+	}
+	isFocusWithin.value = false;
+};
 
 // Om fältet försvinner kommer inga mouseleave- eller focusout-händelser.
 watch(
 	() => current.value === undefined,
-	(gone) => {
-		if (gone) {
+	(isGone) => {
+		if (isGone) {
 			isHovering.value = false;
 			isFocusWithin.value = false;
 		}
 	},
 );
 
-/* ------------------------------------------------------------------ */
-/* Minskad rörelse                                                      */
-/* ------------------------------------------------------------------ */
-
 let motionQuery: MediaQueryList | null = null;
 
-function onMotionChange(event: MediaQueryListEvent): void {
+const onMotionChange = (event: MediaQueryListEvent): void => {
 	prefersReducedMotion.value = event.matches;
-}
+};
 
 onMounted(() => {
 	motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -193,7 +207,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-	motionQuery?.removeEventListener("change", onMotionChange);
+	if (motionQuery !== null) {
+		motionQuery.removeEventListener("change", onMotionChange);
+	}
 	clearTimer();
 });
 </script>
@@ -201,7 +217,7 @@ onBeforeUnmount(() => {
 <template>
 	<section
 		v-if="current"
-		ref="rootEl"
+		ref="rootElement"
 		class="notice-bar"
 		:class="`notice-bar--${currentLevel}`"
 		aria-label="Notiser från redaktionen"
@@ -262,10 +278,7 @@ onBeforeUnmount(() => {
 			</span>
 
 			<div class="notice-bar__stage">
-				<!--
-					Osynliga kopior av alla notiser i samma rutnätscell. De gör
-					fältet lika högt som den högsta notisen, så att sidan inte hoppar.
-				-->
+				<!-- Osynliga kopior av alla notiser ligger i samma cell och gör fältet lika högt som den högsta notisen. -->
 				<div
 					v-for="notice in visibleNotices"
 					:key="`sizer-${notice.id}`"
@@ -363,47 +376,56 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .notice-bar {
-	--nb-bg: #e8f1fb;
-	--nb-fg: #0f2a44;
-	--nb-accent: #1f5f99;
-	--nb-hover: rgb(15 42 68 / 0.1);
+	--notice-bar-background: #e8f1fb;
+	--notice-bar-foreground: #0f2a44;
+	--notice-bar-accent: #1f5f99;
+	--notice-bar-hover: rgb(15 42 68 / 0.1);
 
 	position: sticky;
-	top: 0;
+	inset-block-start: 0;
 	z-index: 100;
-	background: var(--nb-bg);
-	color: var(--nb-fg);
-	border-bottom: 3px solid var(--nb-accent);
+	background: var(--notice-bar-background);
+	color: var(--notice-bar-foreground);
+	border-block-end: 3px solid var(--notice-bar-accent);
 	font-size: 0.9375rem;
 	line-height: 1.45;
 }
 
 .notice-bar--varning {
-	--nb-bg: #fff3d1;
-	--nb-fg: #3d2a00;
-	--nb-accent: #9a5600;
-	--nb-hover: rgb(61 42 0 / 0.1);
+	--notice-bar-background: #fff3d1;
+	--notice-bar-foreground: #3d2a00;
+	--notice-bar-accent: #9a5600;
+	--notice-bar-hover: rgb(61 42 0 / 0.1);
 }
 
 .notice-bar__inner {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
-	max-width: 72rem;
-	margin: 0 auto;
-	padding: 0.5rem 1rem;
+	max-inline-size: 72rem;
+	margin-inline: auto;
+	padding-block: 0.5rem;
+
+	@media (width >= 48rem) {
+		gap: 0.75rem;
+		padding-inline: 1rem;
+	}
+
+	@media (width < 48rem) {
+		gap: 0.5rem;
+		padding-inline: 0.75rem;
+	}
 }
 
 .notice-bar__icon {
-	flex: none;
 	display: inline-flex;
-	color: var(--nb-accent);
+	flex: none;
+	color: var(--notice-bar-accent);
 }
 
 .notice-bar__stage {
-	flex: 1 1 auto;
-	min-width: 0;
 	display: grid;
+	flex: 1 1 auto;
+	min-inline-size: 0;
 }
 
 .notice-bar__sizer,
@@ -418,28 +440,42 @@ onBeforeUnmount(() => {
 }
 
 .notice-bar__nav {
-	flex: none;
 	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 0.25rem;
 }
 
 .notice-bar__counter {
-	min-width: 2.75rem;
-	text-align: center;
-	font-variant-numeric: tabular-nums;
 	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+
+	@media (width >= 48rem) {
+		min-inline-size: 2.75rem;
+		text-align: center;
+	}
+
+	/* Räknaren göms för ögat men läses fortfarande upp av skärmläsare. */
+	@media (width < 48rem) {
+		position: absolute;
+		overflow: hidden;
+		inline-size: 1px;
+		block-size: 1px;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 }
 
 .notice-bar__button {
-	flex: none;
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 2.5rem;
-	height: 2.5rem;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
 	padding: 0;
-	border: 1px solid transparent; /* syns i Windows-läget med tvingade färger */
+	/* Kanten syns i Windows läge med tvingade färger. */
+	border: 1px solid transparent;
 	border-radius: 0.375rem;
 	background: transparent;
 	color: inherit;
@@ -447,17 +483,17 @@ onBeforeUnmount(() => {
 }
 
 .notice-bar__button:hover {
-	background: var(--nb-hover);
+	background: var(--notice-bar-hover);
 }
 
 .notice-bar__button:focus-visible {
-	outline: 3px solid var(--nb-fg);
+	outline: 3px solid var(--notice-bar-foreground);
 	outline-offset: 2px;
 }
 
-/* Innehållet renderas av en render-funktion och behöver :deep. */
+/* Innehållet ritas av en render-funktion och av RichText, så reglerna behöver :deep. */
 .notice-bar__stage :deep(.notice-bar__content > * + *) {
-	margin-top: 0.25rem;
+	margin-block-start: 0.25rem;
 }
 
 .notice-bar__stage :deep(.notice-bar__title) {
@@ -467,7 +503,7 @@ onBeforeUnmount(() => {
 
 .notice-bar__stage :deep(.rich-text__block),
 .notice-bar__stage :deep(.notice-bar__more) {
-	margin-bottom: 0;
+	margin-block-end: 0;
 }
 
 .notice-bar__stage :deep(.notice-bar__link),
@@ -484,19 +520,8 @@ onBeforeUnmount(() => {
 
 .notice-bar__stage :deep(.notice-bar__link:focus-visible),
 .notice-bar__stage :deep(.rich-text__link:focus-visible) {
-	outline: 3px solid var(--nb-fg);
+	outline: 3px solid var(--notice-bar-foreground);
 	outline-offset: 2px;
 	border-radius: 2px;
-}
-
-@media (max-width: 30rem) {
-	.notice-bar__inner {
-		gap: 0.5rem;
-		padding-inline: 0.75rem;
-	}
-
-	.notice-bar__counter {
-		display: none;
-	}
 }
 </style>
