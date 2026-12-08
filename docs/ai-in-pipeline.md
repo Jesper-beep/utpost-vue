@@ -57,3 +57,84 @@ Vi tar inte med genererade typer (`client/src/gql`) eller tester.
 - `functions/src`: ...
 - `client/nginx`: ...
 - `client/router`: ...
+
+## Vad vi kopplade in
+
+...
+
+## Vad vi skickar, och till vem
+
+## Utvärderingen
+
+## Våra regler
+
+Vårt projekt har ett antal regler, varav specifika testregler finns som prompt/instruktion i `scripts/ai-checks/prompts`- den är tänkt att användas för att skriva tester för nya och befintliga kommonenter.
+
+## Den genererade komponenten
+
+Vi valde att bugga om och vidareutveckla "notis-komponenten". Den får nu ett annat utsenade och funktionalitet där alla notiser visas i omgångar. Användaren kan själv bläddra mellan dem samt avfärda dem.
+
+Kompoenten ska ha olika färger beroende på typ av notis samt ikoner för att bläddra och avfärda.
+
+### Prompten
+
+```text
+Skriv en Vue 3-komponent med Composition API och TypeScript (`<script setup lang="ts">`). Filen heter `NoticeBar.vue`.
+
+Komponenten är ett informationsfält högst upp på varje sida på en webbplats för friluftsliv. Den visar notiser från redaktionen, en i taget.
+
+Komponenten får en prop, `notices`, med den här typen:
+
+export interface TextRun {
+	text: string;
+	bold: boolean;
+	italic: boolean;
+	href?: string | null;
+}
+
+// kind är paragraph, heading-2, heading-3, bullet-item eller number-item. GraphQL har ingen enum med bindestreck, så typen är string.
+export interface Block {
+	kind: string;
+	runs: TextRun[];
+}
+
+export interface Notice {
+	id: string;
+	title: string;
+	level: string;
+	status: string;
+	guideSlug?: string | null;
+	body: Block[];
+}
+
+Nivån `level` är antingen `info` eller `varning`. Varje nivå har egen färg och egen standardikon.
+
+Beteende:
+
+- Visa en notis i taget
+- Byt till nästa notis automatiskt var åttonde sekund
+- Det finns en knapp för föregående notis och en för nästa, som chevrons. Efter den sista kommer den första
+- Klickar användaren på en av knapparna slutar notiserna att bytas automatiskt, för gott
+- Bytet pausar medan muspekaren är över fältet eller fokus finns i fältet, och fortsätter när båda har lämnat fältet
+- Har användaren valt minskad rörelse (`prefers-reduced-motion`) byts inte notiserna automatiskt
+- Ett kryss stänger den notis som visas. Att stänga en notis stoppar inte bytet. När alla är stängda försvinner fältet
+- Finns inga notiser ritas inget alls
+- Fältet följer med överst när sidan rullas
+- Alla notiser tar lika stor höjd som den högsta, så att sidan inte hoppar när notisen byts
+- All synlig text är på svenska
+
+Tillgänglighet:
+
+- Medan notiserna bytas automatiskt är skärmläsarens utrop avstängt (`aria-live="off"`). När bytet har stoppats är det `polite`
+- Knapparna går att använda med tangentbord, har synlig fokusmarkering och har svenska namn för skärmläsare
+- Ikonerna är bara dekoration
+
+Ge mig hela filen.
+
+```
+
+### Vad modellen fick se
+
+### Modellens första version
+
+### Ändringar
