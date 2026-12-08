@@ -49,6 +49,11 @@
 		min-height: 100vh;
 		isolation: isolate;
 	}
+
+	/* Notisfältet är en fjärde rad överst, så sidhuvudet ska inte få raden som växer. */
+	#app:has(> .notice-bar) {
+		grid-template-rows: auto auto 1fr auto;
+	}
 }
 
 @layer base {
@@ -63,6 +68,11 @@
 		text-size-adjust: none;
 		scrollbar-gutter: stable;
 		overscroll-behavior: none;
+	}
+
+	/* Notisfältet ligger kvar överst, så ett fokuserat element får inte hamna under det. Värdet är en uppskattning av fältets höjd. */
+	html:has(.notice-bar) {
+		scroll-padding-block-start: 6rem;
 	}
 
 	body {
