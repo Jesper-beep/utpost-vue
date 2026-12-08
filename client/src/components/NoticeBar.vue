@@ -1,27 +1,3 @@
-<script lang="ts">
-export interface TextRun {
-	text: string;
-	bold: boolean;
-	italic: boolean;
-	href?: string | null;
-}
-
-// kind är paragraph, heading-2, heading-3, bullet-item eller number-item. GraphQL har ingen enum med bindestreck, så typen är string.
-export interface Block {
-	kind: string;
-	runs: TextRun[];
-}
-
-export interface Notice {
-	id: string;
-	title: string;
-	level: string;
-	status: string;
-	guideSlug?: string | null;
-	body: Block[];
-}
-</script>
-
 <script setup lang="ts">
 import {
 	computed,
@@ -33,8 +9,10 @@ import {
 	watch,
 	type FunctionalComponent,
 	type VNode,
-	type VNodeArrayChildren,
 } from 'vue';
+import { RouterLink } from "vue-router";
+import type { Notice } from "../lib/notices.js";
+import RichText from "./RichText.vue";
 
 const props = defineProps<{
 	notices: Notice[];
@@ -45,7 +23,6 @@ const props = defineProps<{
 /* ------------------------------------------------------------------ */
 
 const ROTATION_INTERVAL_MS = 8000;
-const GUIDE_BASE_PATH = '/guider';
 
 type Level = 'info' | 'varning';
 
@@ -57,103 +34,27 @@ function levelOf(notice: Notice): Level {
 /* Rendering av notisens innehåll                                       */
 /* ------------------------------------------------------------------ */
 
-const ALLOWED_SCHEMES = new Set(['http:', 'https:', 'mailto:', 'tel:']);
-
-/**
- * Släpper bara igenom säkra länkar. Relativa adresser är tillåtna, men
- * absoluta adresser måste ha ett godkänt protokoll. Det stoppar
- * till exempel javascript:-länkar.
- */
-function safeHref(href?: string | null): string | null {
-	if (!href) return null;
-	const trimmed = href.trim();
-	// Webbläsare ignorerar blanksteg och kontrolltecken i protokollet ("java\tscript:").
-	const normalized = trimmed.replace(/[\u0000-\u0020]/g, '');
-	const scheme = /^([a-z][a-z0-9+.-]*:)/i.exec(normalized);
-	if (scheme && !ALLOWED_SCHEMES.has(scheme[1].toLowerCase())) return null;
-	return trimmed;
-}
-
-function guideHref(slug: string): string {
-	return `${GUIDE_BASE_PATH}/${encodeURIComponent(slug)}`;
-}
-
-function renderRun(run: TextRun): string | VNode {
-	let node: string | VNode = run.text;
-	if (run.italic) node = h('em', node);
-	if (run.bold) node = h('strong', node);
-	const href = safeHref(run.href);
-	if (href) node = h('a', { class: 'notice-bar__link', href }, [node]);
-	return node;
-}
-
-function renderRuns(runs: TextRun[] | null | undefined): VNodeArrayChildren {
-	return (runs ?? []).map(renderRun);
-}
-
-type BlockGroup =
-	| { type: 'single'; block: Block }
-	| { type: 'list'; ordered: boolean; items: Block[] };
-
-/** Slår ihop listpunkter som följer på varandra till en lista. */
-function groupBlocks(blocks: Block[]): BlockGroup[] {
-	const groups: BlockGroup[] = [];
-	for (const block of blocks) {
-		const ordered = block.kind === 'number-item';
-		if (ordered || block.kind === 'bullet-item') {
-			const last = groups[groups.length - 1];
-			if (last && last.type === 'list' && last.ordered === ordered) {
-				last.items.push(block);
-			} else {
-				groups.push({ type: 'list', ordered, items: [block] });
-			}
-		} else {
-			groups.push({ type: 'single', block });
-		}
-	}
-	return groups;
-}
-
-function renderGroup(group: BlockGroup): VNode {
-	if (group.type === 'list') {
-		return h(
-			group.ordered ? 'ol' : 'ul',
-			{ class: 'notice-bar__list' },
-			group.items.map((item) => h('li', renderRuns(item.runs))),
-		);
-	}
-
-	const { block } = group;
-	switch (block.kind) {
-		// Fältet ligger före sidans h1, så rubriker i notisen blir inte
-		// riktiga rubrikelement. Annars hamnar de först i sidans rubrikstruktur.
-		case 'heading-2':
-			return h('p', { class: 'notice-bar__heading notice-bar__heading--2' }, renderRuns(block.runs));
-		case 'heading-3':
-			return h('p', { class: 'notice-bar__heading notice-bar__heading--3' }, renderRuns(block.runs));
-		default:
-			return h('p', { class: 'notice-bar__paragraph' }, renderRuns(block.runs));
-	}
-}
-
 const NoticeContent: FunctionalComponent<{ notice: Notice }> = ({ notice }) => {
-	const children: VNode[] = [h('p', { class: 'notice-bar__title' }, notice.title)];
-
-	for (const group of groupBlocks(notice.body ?? [])) {
-		children.push(renderGroup(group));
-	}
+	const children: VNode[] = [
+		h("p", { class: "notice-bar__title" }, notice.title),
+		h(RichText, { blocks: notice.body }),
+	];
 
 	if (notice.guideSlug) {
 		children.push(
-			h('p', { class: 'notice-bar__more' }, [
-				h('a', { class: 'notice-bar__link', href: guideHref(notice.guideSlug) }, 'Läs mer i guiden'),
+			h("p", { class: "notice-bar__more" }, [
+				h(
+					RouterLink,
+					{ class: "notice-bar__link", to: `/guider/${notice.guideSlug}` },
+					() => "Läs mer i guiden",
+				),
 			]),
 		);
 	}
 
-	return h('div', { class: 'notice-bar__content' }, children);
+	return h("div", { class: "notice-bar__content" }, children);
 };
-NoticeContent.props = ['notice'];
+NoticeContent.props = ["notice"];
 
 /* ------------------------------------------------------------------ */
 /* Tillstånd                                                            */
@@ -518,36 +419,25 @@ onBeforeUnmount(() => {
 	font-weight: 700;
 }
 
-.notice-bar__stage :deep(.notice-bar__paragraph),
-.notice-bar__stage :deep(.notice-bar__heading),
+.notice-bar__stage :deep(.rich-text__block),
 .notice-bar__stage :deep(.notice-bar__more) {
 	margin-bottom: 0;
 }
 
-.notice-bar__stage :deep(.notice-bar__heading) {
-	font-weight: 700;
-}
-
-.notice-bar__stage :deep(.notice-bar__heading--2) {
-	font-size: 1.0625rem;
-}
-
-.notice-bar__stage :deep(.notice-bar__list) {
-	margin-bottom: 0;
-	padding-left: 1.25rem;
-}
-
-.notice-bar__stage :deep(.notice-bar__link) {
+.notice-bar__stage :deep(.notice-bar__link),
+.notice-bar__stage :deep(.rich-text__link) {
 	color: inherit;
 	text-decoration: underline;
 	text-underline-offset: 0.15em;
 }
 
-.notice-bar__stage :deep(.notice-bar__link:hover) {
+.notice-bar__stage :deep(.notice-bar__link:hover),
+.notice-bar__stage :deep(.rich-text__link:hover) {
 	text-decoration-thickness: 2px;
 }
 
-.notice-bar__stage :deep(.notice-bar__link:focus-visible) {
+.notice-bar__stage :deep(.notice-bar__link:focus-visible),
+.notice-bar__stage :deep(.rich-text__link:focus-visible) {
 	outline: 3px solid var(--nb-fg);
 	outline-offset: 2px;
 	border-radius: 2px;
