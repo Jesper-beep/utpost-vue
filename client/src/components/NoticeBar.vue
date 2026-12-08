@@ -173,6 +173,19 @@ const dismissCurrent = (): void => {
 	}
 };
 
+// Bara musen pausar. En pekskärm skickar ingen leave-händelse förrän användaren trycker någon annanstans.
+const onPointerEnter = (event: PointerEvent): void => {
+	if (event.pointerType === "mouse") {
+		isHovering.value = true;
+	}
+};
+
+const onPointerLeave = (event: PointerEvent): void => {
+	if (event.pointerType === "mouse") {
+		isHovering.value = false;
+	}
+};
+
 const onFocusOut = (event: FocusEvent): void => {
 	const next = event.relatedTarget;
 	const root = rootElement.value;
@@ -182,7 +195,7 @@ const onFocusOut = (event: FocusEvent): void => {
 	isFocusWithin.value = false;
 };
 
-// Om fältet försvinner kommer inga mouseleave- eller focusout-händelser.
+// Om fältet försvinner kommer inga pointerleave- eller focusout-händelser.
 watch(
 	() => current.value === undefined,
 	(isGone) => {
@@ -221,8 +234,8 @@ onBeforeUnmount(() => {
 		class="notice-bar"
 		:class="`notice-bar--${currentLevel}`"
 		aria-label="Notiser från redaktionen"
-		@mouseenter="isHovering = true"
-		@mouseleave="isHovering = false"
+		@pointerenter="onPointerEnter"
+		@pointerleave="onPointerLeave"
 		@focusin="isFocusWithin = true"
 		@focusout="onFocusOut"
 	>
@@ -473,7 +486,6 @@ onBeforeUnmount(() => {
 	justify-content: center;
 	inline-size: 2.5rem;
 	block-size: 2.5rem;
-	padding: 0;
 	/* Kanten syns i Windows läge med tvingade färger. */
 	border: 1px solid transparent;
 	border-radius: 0.375rem;
@@ -497,13 +509,7 @@ onBeforeUnmount(() => {
 }
 
 .notice-bar__stage :deep(.notice-bar__title) {
-	margin: 0;
 	font-weight: 700;
-}
-
-.notice-bar__stage :deep(.rich-text__block),
-.notice-bar__stage :deep(.notice-bar__more) {
-	margin-block-end: 0;
 }
 
 .notice-bar__stage :deep(.notice-bar__link),
