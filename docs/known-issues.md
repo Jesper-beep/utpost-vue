@@ -7,8 +7,6 @@ last_modified_date: "2026-12-11"
 version: "1"
 ---
 
-# Kända brister
-
 Här samlar vi bristerna vi känner till, med plats i koden. Vi kontrollerade varje punkt mot koden den 11 december 2026. Skulderna från [debt.md](debt.md) står med sitt nummer, och dom andra bristerna har inget skuldnummer.
 
 ## Åtkomst och inloggning
