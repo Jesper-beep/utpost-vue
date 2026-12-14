@@ -3,7 +3,7 @@ title: "Backend"
 description: "Omtag av Utposts backend med ny mappstruktur, Drizzle och Drizzle Kit för databasen och Zod för indata."
 created: "2026-11-19"
 published_date: "2026-11-25"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-11"
 version: "1"
 ---
 
@@ -435,11 +435,9 @@ Kan vi kanske använda [Have I Been Pwned:s API](https://haveibeenpwned.com/API/
 
 #### Se över hastighetsbegränsningen i GraphQL
 
-Kontrollera hur hastighetsbegränsningen i GraphQL fungerar och om den räknar anrop per fält eller per förfrågan. Gränsen är tio anrop per IP-adress under 15 minuter och gäller samtliga fält under `Query`. Begränsningen är aktiverad i stagingmiljön.
+Kontrollerad den 11 december 2026. Gränsen är 100 anrop per 15 minuter, IP-adress och `Query`-fält (`field: "*"` i `graphql/server.ts`). Varje fält har en egen räknare, och avvisade anrop räknas inte (`uncountRejected`). Begränsningen är aktiverad i stagingmiljön.
 
-Startsidan hämtar data från fyra olika `Query`-fält, vilket innebär att en vanlig besökare riskerar att nå gränsen och bli tillfälligt blockerad.
-
-Begränsningen bör möjligen justeras eller omräknas så att vanliga besökare inte riskerar att blockeras vid normal användning.
+Startsidan hämtar data från fyra `Query`-fält. En sidladdning räknas alltså en gång mot varje fält, och en vanlig besökare når inte gränsen.
 
 #### Lägga inloggningen i en `httpOnly`-cookie
 
@@ -458,9 +456,7 @@ Express kan sätta cookien själv med `response.cookie`. Om bara en refresh-rutt
 
 #### Begränsa frågornas djup
 
-Lägg till `@envelop/depth-limit` i `graphql/server.ts` för att begränsa hur djupt nästlade GraphQL-frågor får vara. På så sätt kan API:et neka alltför djupa frågor som annars riskerar att belasta servern. Paketet tillhör samma Envelop-ekosystem som `@envelop/rate-limiter`, som vi redan använder.
-
-**Behöver kollas upp:** Vilken gräns för frågedjup som är lämplig.
+Klart. `graphql/server.ts` använder `useDepthLimit` från `@envelop/depth-limit` med `maxDepth: 5`, så API:et nekar alltför djupa frågor som annars riskerar att belasta servern. Testet ligger i `api/tests/graphql/depth-limit.test.ts`.
 
 ### Contentful
 
@@ -486,7 +482,7 @@ Se till att `fetchEntries` kan hämta fler än hundra poster från Contentful. I
 
 #### Tydligare felmeddelanden
 
-Visa vilket fält som är fel när indata inte godkänns. API:et svarar med `issues`, en lista där varje fel har ett fält (`path`) och en beskrivning (`message`), men klienten visar i dag bara "ogiltig indata". Felmeddelandena kommer än så länge från Zod, och vi behöver skriva egna som användaren förstår.
+Visa vilket fält som är fel när indata inte godkänns. API:et svarar med `issues`, en lista där varje fel har ett fält (`path`) och en beskrivning (`message`), och formulären för inloggning och registrering visar felet per fält (`toFieldErrors` i `client/src/lib/authentication-validation.ts`). `PhotoUploader.vue` visar däremot bara ett enda felmeddelande. Felmeddelandena kommer än så länge från Zod, och vi behöver skriva egna som användaren förstår.
 
 #### Visa reglerna i fälten
 

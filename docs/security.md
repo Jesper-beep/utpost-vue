@@ -3,7 +3,7 @@ title: "Säkerhet"
 description: "Så skyddar vi Utpost efter M8: hotbilden, autentiseringen, OWASP Top 10 (2025) risk för risk, säkerhetshålen vi fixade och testade, valideringen, headers, skanningen i pipelinen samt kända brister."
 created: "2026-11-16"
 published_date: "-"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-11"
 version: "1"
 ---
 
@@ -16,7 +16,7 @@ OWASP (Open Worldwide Application Security Project) är en ideell organisation. 
 Backenden är omarbetad, se [dokumentet om backenden](backend.md). Texten nedan beskriver koden som den var i M8, och filerna som den länkar till har bytt namn eller är borttagna.
 
 - Lösenorden hashas nu med Argon2id i stället för scrypt, i formatet `argon2id:<salt>:<nyckel>`. Varje inloggningsförsök kostar 19 MiB minne i stället för 128 MiB
-- GraphQL kontrollerar token med samma `verifyToken` som REST och godtar bara HS256. Det lagar fyndet under [A08](#a08-software-or-data-integrity-failures) och den del av bristen under [Åtkomst och indata](#åtkomst-och-indata) som gäller algoritmen. Gränsen för hur djupa frågorna får vara saknas fortfarande, men vi ska lägga till `@envelop/depth-limit`, se [begränsa frågornas djup](backend.md#begränsa-frågornas-djup)
+- GraphQL kontrollerar token med samma `verifyToken` som REST och godtar bara HS256. Det lagar fyndet under [A08](#a08-software-or-data-integrity-failures) och den del av bristen under [Åtkomst och indata](#åtkomst-och-indata) som gäller algoritmen. GraphQL begränsar också hur djupa frågorna får vara, med `useDepthLimit` och `maxDepth: 5` i `graphql/server.ts`
 - Indata valideras med `schema.parse(...)` direkt i rutterna, och `validate.js` är borttaget. Avstånd och längd måste vara tal, så `null` och tomma strängar blir inte 0
 - Inloggning och registrering har en gräns på tio försök per 15 minuter och IP-adress, se [hastighetsbegränsning](backend.md#hastighetsbegränsning-på-inloggning-och-registrering). Det lagar fyndet under [A06](#a06-insecure-design) och den del av bristen under [Inloggning och token](#inloggning-och-token) som gäller antalet försök. Gränsen är avstängd i utvecklings- och testmiljön, och kontona spärras fortfarande inte
 - Express 5 skickar fel från asynkrona handlers vidare till felhanteraren i `middleware/error-handler.ts`, så `wrap` under [A10](#a10-mishandling-of-exceptional-conditions) behövs inte längre
@@ -372,7 +372,7 @@ Du blir utloggad när du laddar om sidan, eftersom token bara ligger i minnet. N
 
 ### Inloggning och token
 
-- Inloggningen har ingen gräns för antal försök och ingen spärr av konton. Varje försök kostar 128 MiB minne i scrypt och API:et har 1 GiB i stagingmiljön, så några samtidiga försök kan fylla minnet
+- Inloggningen har en gräns på tio försök per 15 minuter och IP-adress, men ingen spärr av enskilda konton. Varje försök kostar 19 MiB minne med Argon2id
 - När du loggar ut tar klienten bara bort sin token. En token som någon redan har kopierat gäller tills den går ut efter en timme. Om din roll ändras gäller den nya rollen först då
 - API:et svarar med statuskod 409 vid registrering när e-postadressen redan finns, så vem som helst kan ta reda på vilka konton som finns
 
@@ -380,12 +380,15 @@ Du blir utloggad när du laddar om sidan, eftersom token bara ligger i minnet. N
 
 - Vem som helst kan läsa turer, bilder och mätpunkter, eftersom API:et inte kräver token för anrop med `GET` (skuld 7)
 - API:et kontrollerar inte indata i `/graphql` med `createTourSchema`, så `createTour` tar emot värden som `POST /api/tours` nekar
-- API:et anger ingen algoritm när det kontrollerar token i `/graphql` och har ingen gräns för hur djupa frågorna får vara
 - Kontona i testdata, till exempel `redaktor@utpost.se`, har samma kända lösenord ("hemligt123") i stagingmiljön. Stagingmiljön är åtkomlig från internet
 
 #### Uppdatering 20 november 2026
 
 Vi har tagit bort mutationen `createTour`. Då finns inte längre bristen att `createTour` tog emot värden som `POST /api/tours` nekar.
+
+#### Uppdatering 11 december 2026
+
+GraphQL kontrollerar token med `verifyToken` och godtar bara HS256, och frågornas djup är begränsat till fem nivåer (`useDepthLimit` i `graphql/server.ts`). Det lagar bristen att `/graphql` saknade både algoritm och gräns för djupet.
 
 ### Loggning och skanning
 
