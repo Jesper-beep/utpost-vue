@@ -1,28 +1,49 @@
 <script setup lang="ts">
-import type { Photo, TourDetail } from "@utpost/shared";
-import { computed, ref, useId } from "vue";
-import { useRoute } from "vue-router";
-import { API_URL } from "../config.js";
+import { useQuery } from "@urql/vue";
+import { computed, useId } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import { graphql } from "../gql/index.js";
 import { distanceKm, elevationGain } from "../lib/tours.js";
 import { useAuthStore } from "../stores/authentication.js";
-import { bigFetch } from "../utils/bigFetch.js";
 import PhotoGallery from "./PhotoGallery.vue";
 import PhotoUploader from "./PhotoUploader.vue";
 
+const TourDetailDocument = graphql(`
+	query TourDetail($id: ID!) {
+		tour(id: $id) {
+			id
+			title
+			distanceM
+			notes
+			user {
+				id
+			}
+			photos {
+				id
+				filename
+				width
+				height
+			}
+			logs {
+				recordedAt
+				elevationM
+				heartRate
+			}
+		}
+	}
+`);
+
 const route = useRoute();
 const authStore = useAuthStore();
-
-const tour = ref<TourDetail | null>(null);
 const captionId = useId();
 
-const param = route.params["id"];
-const tourId = Array.isArray(param) ? param[0] : param;
-if (tourId) {
-	const result = await bigFetch<TourDetail>(`${API_URL}/tours`, {
-		id: tourId,
-	});
-	tour.value = result.data;
-}
+const { data, error, executeQuery } = await useQuery({
+	query: TourDetailDocument,
+	requestPolicy: "network-only",
+	variables: { id: String(route.params["id"]) },
+});
+
+const tour = computed(() => data.value?.tour);
 
 if (tour.value?.title) {
 	document.title = `${tour.value.title} - Utpost`;
@@ -30,38 +51,51 @@ if (tour.value?.title) {
 
 const distance = computed(() => distanceKm(tour.value));
 
-const climb = computed(() => elevationGain(tour.value?.logs ?? []));
+const climb = computed(() => {
+	if (tour.value?.logs) {
+		return elevationGain(tour.value.logs);
+	} else {
+		return 0;
+	}
+});
 
 const isOwner = computed(() => {
 	if (!authStore.isLoggedIn || !tour.value) {
 		return false;
 	} else {
-		return authStore.user?.id === tour.value.userId;
+		return String(tour.value.user.id) === String(authStore.user?.id);
 	}
 });
 
-const addUploadedPhoto = (photo: Photo) => {
-	tour.value?.photos.push(photo);
+const refetchTour = () => {
+	executeQuery({ requestPolicy: "network-only" });
 };
 </script>
 
 <template>
-	<div v-if="tour" class="tour-article">
+	<p v-if="error" class="tour-article__message" aria-live="assertive">
+		Kunde inte hämta turen: {{ error.message }}
+	</p>
+	<p v-else-if="!tour" class="tour-article__message">Turen finns inte.</p>
+	<div v-else class="tour-article">
 		<h1>{{ tour.title }}</h1>
 		<p class="tour-article__meta">
-			{{ distance }} km - {{ tour.logs.length }} mätpunkter -
-			{{ climb }} höjdmeter
+			{{ distance }} km
+			<template v-if="tour.logs">
+				- {{ tour.logs.length }} mätpunkter - {{ climb }} höjdmeter
+			</template>
 		</p>
 		<p v-if="tour.notes">{{ tour.notes }}</p>
 		<h2 class="tour-article__subheading">Bilder</h2>
 		<PhotoGallery :photos="tour.photos" :tour-title="tour.title" />
 		<PhotoUploader
 			v-if="isOwner"
-			:tour-id="tour.id"
-			@uploaded="addUploadedPhoto"
+			:tour-id="Number(tour.id)"
+			@uploaded="refetchTour"
 		/>
 		<h2 class="tour-article__subheading">Mätpunkter</h2>
 		<section
+			v-if="tour.logs"
 			class="tour-article__logs"
 			:aria-labelledby="captionId"
 			tabindex="0"
@@ -80,20 +114,26 @@ const addUploadedPhoto = (photo: Photo) => {
 				</thead>
 				<tbody>
 					<tr
-						v-for="(log, index) in tour.logs"
-						:key="log.id"
+						v-for="(logPoint, index) in tour.logs"
+						:key="index"
 						class="tour-article__row"
 					>
 						<td class="tour-article__cell">{{ index + 1 }}</td>
 						<td class="tour-article__cell">
-							{{ new Date(log.recordedAt).toLocaleTimeString("sv-SE") }}
+							{{ new Date(logPoint.recordedAt).toLocaleTimeString("sv-SE") }}
 						</td>
-						<td class="tour-article__cell">{{ log.elevationM }}</td>
-						<td class="tour-article__cell">{{ log.heartRate }}</td>
+						<td class="tour-article__cell">{{ logPoint.elevationM }}</td>
+						<td class="tour-article__cell">{{ logPoint.heartRate }}</td>
 					</tr>
 				</tbody>
 			</table>
 		</section>
+		<p v-else class="tour-article__notice">
+			Du behöver vara medlem för att se mätpunkterna.
+			<RouterLink class="tour-article__link" to="/skapa-konto"
+				>Skapa ett konto</RouterLink
+			>.
+		</p>
 	</div>
 </template>
 
@@ -111,6 +151,10 @@ const addUploadedPhoto = (photo: Photo) => {
 .tour-article__meta {
 	font-size: 0.875rem;
 	color: oklch(0.5521 0.0151 159.59);
+}
+
+.tour-article__link {
+	color: oklch(0.4794 0.078 161.08);
 }
 
 .tour-article__logs {

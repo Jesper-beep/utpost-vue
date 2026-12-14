@@ -2,8 +2,12 @@
 import type { Photo } from "@utpost/shared";
 import PhotoImage from "./PhotoImage.vue";
 
+interface GalleryPhoto extends Pick<Photo, "filename" | "height" | "width"> {
+	id: number | string;
+}
+
 defineProps<{
-	photos: Photo[];
+	photos: GalleryPhoto[];
 	tourTitle: string;
 }>();
 </script>
