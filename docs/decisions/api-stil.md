@@ -49,6 +49,14 @@ Vi förväntar oss däremot ingen märkbar skillnad i laddningstid vid första s
 - REST-skrivningar uppdaterar inte urql:s cache. Eftersom urql inte känner till ändringarna behöver vi själva hämta om de queries som påverkas efter en skrivning
 - Fler läsningar innebär fler GraphQL-anrop. Gränsen på 100 anrop per fält, IP-adress och 15 minuter kan därför bli relevant. Vi behöver ta ställning till den innan vi genomför flytten
 
+### Uppdatering 14 december 2026
+
+Vi flyttar tursidan till GraphQL (steg 3 i planen från 1 december) i samma PR som lagar skuld 7. Då räcker det att begränsa mätpunkterna på ett ställe, och vi tar bort läsningarna av turer i REST i stället för att skydda dom.
+
+Vid granskningen hittade vi också att REST-läsningen av turer skickade e-post och riktiga namn till alla. Den läsningen tar vi bort.
+
+Guidelistan och guidesidan (steg 1, 2 och 4) ingår inte och hör till skuld 14.
+
 ### Varför
 
 - GraphQL sparar anrop. Startsidan går från 4 anrop till 1 (React-appen gör 5). Databasen gör lika många frågor som förut (4), så det är nätverket som vinner

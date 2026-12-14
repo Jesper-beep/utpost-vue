@@ -149,6 +149,15 @@ Att kommandot gick igenom betyder bara att Azure tog emot beställningen, därf�
 - Första deployen: `utpost-staging--sha-1cccc22-api` (api byts först) och `utpost-staging--sha-1cccc22` (client byts sist)
 - Andra deployen, efter merge av PR 65: `utpost-staging--sha-7c13c74-api` och `utpost-staging--sha-7c13c74`
 
+### Uppdatering 14 december 2026
+
+Deploy sätter nu också lösenordet för testkontona. Jobbet läser hemligheten `SEED_PASSWORD` på miljön `azure-staging` och skickar den till `api` med `--set-env-vars`. Saknas hemligheten stoppar jobbet innan något ändras i Azure.
+
+Det ändrar två ställen ovan:
+
+- Jobblistan säger att jobbet byter avbildning på `api` och `client`. Det sätter också `SEED_PASSWORD` på `api`
+- Listan under Deploy säger "Inga lösenord i GitHub". `SEED_PASSWORD` är ett lösenord som ligger som hemlighet
+
 ## Deploy av funktionen
 
 Jobbet publicerar bildfunktionen i `functions/` till Azure Functions. Det är ett eget jobb, eftersom funktionen publiceras som kod. Deploy to Azure staging byter avbildningar.
