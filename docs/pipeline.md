@@ -151,7 +151,7 @@ Att kommandot gick igenom betyder bara att Azure tog emot beställningen, därf�
 
 ### Uppdatering 14 december 2026
 
-Deploy sätter nu också lösenordet för testkontona. Jobbet läser hemligheten `SEED_PASSWORD` på miljön `azure-staging` och skickar den till `api` med `--set-env-vars`. Saknas hemligheten stoppar jobbet innan något ändras i Azure.
+Deploy sätter nu också lösenordet för testkontona. Jobbet läser hemligheten `SEED_PASSWORD` på miljön `azure-staging` och skickar den till `api` som en miljövariabel (ett värde som programmet läser vid start) med `--set-env-vars`. Saknas hemligheten stoppar jobbet innan något ändras i Azure.
 
 Det ändrar två ställen ovan:
 

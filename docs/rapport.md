@@ -27,7 +27,7 @@ Rapporten beskriver koden vid taggen `M12`. Kursen är uppdelad i moment från M
 
 ### Läget i dag
 
-I [debt.md](debt.md) står 23 tekniska skulder som vi ärvde: 10 allvarliga och 13 mindre allvarliga. En teknisk skuld är en brist i koden som vi förr eller senare måste betala av, alltså rätta. I dag är 18 skulder betalda, 2 delvis betalda (skuld 14 och 23) och 3 kvar (skuld 7, 13 och 15).
+I [debt.md](debt.md) står 23 tekniska skulder som vi ärvde: 10 allvarliga och 13 mindre allvarliga. En teknisk skuld är en brist i koden som vi förr eller senare måste betala av, alltså rätta. I dag är 18 skulder betalda, 3 delvis betalda (skuld 7, 14 och 23) och 2 kvar (skuld 13 och 15).
 
 På vägen bytte vi också webbklient. Den gamla React-appen är borttagen, och i dag finns bara Vue-klienten.
 
@@ -166,7 +166,7 @@ Turer, bilder och mätpunkter går att läsa utan inloggning.
 
 ##### Status
 
-Kvar. Du behöver fortfarande inte logga in för att läsa, varken via REST-API:et (adresserna under `/api`) eller via GraphQL (ett frågespråk där klienten väljer vilka fält den vill ha).
+Delvis åtgärdad. E-postadresser och namn är inte längre synliga, och mätpunkterna kräver inloggning. Turer, anteckningar och bilder kan däremot fortfarande läsas utan inloggning via GraphQL (ett frågespråk där klienten själv väljer vilka fält den vill hämta). Det är ett medvetet val från vår sida.
 
 ##### Koden i dag
 
@@ -175,7 +175,7 @@ Kvar. Du behöver fortfarande inte logga in för att läsa, varken via REST-API:
 
 ##### Länkar
 
-- [known-issues.md](known-issues.md#alla-kan-läsa-turer-bilder-och-mätpunkter)
+- [known-issues.md](known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning)
 - [Issue 8](https://github.com/Jesper-beep/utpost-vue/issues/8)
 
 #### Skuld 8: skadlig kod i en guide kunde köras
@@ -310,7 +310,7 @@ När ett anrop misslyckas visar klienten inte alltid något felmeddelande.
 
 ##### Status
 
-Delvis betald. Startsidan, profilsidan och formulären visar fel. Guidelistan, guidesidan och tursidan hämtar data med `bigFetch`, som bara loggar felet. Turlistan använder urql (biblioteket som skickar GraphQL-frågor från webbläsaren), men visar inte felet.
+Delvis betald. Startsidan, profilsidan, sidan för en tur och formulären visar fel. Guidelistan och guidesidan hämtar data med `bigFetch`, som bara loggar felet. Turlistan använder urql (biblioteket som skickar GraphQL-frågor från webbläsaren), men visar inte felet.
 
 ##### Delvis rättad i
 
@@ -349,7 +349,7 @@ För 50 turer hämtade API:et ägaren, guiden, bilderna och mätpunkterna en tur
 
 ##### Status
 
-Betald. I GraphQL använder API:et DataLoader, ett bibliotek som slår ihop många små databasfrågor till en. I REST hämtar API:et allt med en enda fråga. Ett test kontrollerar att API:et klarar turlistan i GraphQL, med användaren för varje tur, på högst två databasfrågor.
+Betald. I GraphQL använder API:et DataLoader, ett bibliotek som slår ihop många små databasfrågor till en. I REST hämtade API:et allt med en enda fråga, men den läsningen är borttagen. Ett test kontrollerar att API:et klarar turlistan i GraphQL, med användaren för varje tur, på högst två databasfrågor.
 
 ##### Rättad i
 
@@ -601,9 +601,8 @@ Alla kända brister, med plats i koden, står i [known-issues.md](known-issues.m
 
 ### De viktigaste bristerna
 
-- Vem som helst kan läsa turer, bilder och mätpunkter utan att logga in
+- Vem som helst kan läsa turer och bilder utan att logga in
 - Opublicerade guider går att öppna
-- Testkonton med känt lösenord finns i stagingmiljön, som nås från internet
 - Stagingmiljön saknar volym och backup, så databaserna och bilderna försvinner när appen har skalat ner till noll och startar igen
 
 ### Det vi vet nu
@@ -622,7 +621,7 @@ Dokumenten halkade efter koden. I PR 78 lade vi till en gräns för frågedjup i
 
 #### Läsningar via GraphQL
 
-Först den 1 december bestämde vi att alla läsningar ska gå via GraphQL. Guidelistan, guidesidan och tursidan hämtar fortfarande data med `bigFetch`, som döljer fel. Hade vi bestämt principen redan i M4, när GraphQL kom in, hade vi sluppit två sätt att läsa data.
+Först den 1 december bestämde vi att alla läsningar ska gå via GraphQL. Guidelistan och guidesidan hämtar fortfarande data med `bigFetch`, som döljer fel. Tursidan har vi redan flyttat till GraphQL. Hade vi bestämt principen redan i M4, när GraphQL kom in, hade vi sluppit två sätt att läsa data.
 
 ## 5. Kursmålen i repot
 

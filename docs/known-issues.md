@@ -13,13 +13,15 @@ Vi kontrollerade varje punkt mot koden den 11 december 2026, och ändringarna de
 
 ## Åtkomst och inloggning
 
-### Alla kan läsa turer, bilder och mätpunkter
+### Turer och bilder kan läsas utan inloggning
 
-Det här är skuld 7 ([issue 8](https://github.com/Jesper-beep/utpost-vue/issues/8)). Turer, bilder och mätpunkter (GPS-punkter, höjd och puls) går att läsa utan inloggning, via `GET /api/tours/:id` och `GET /api/tours/latest` (`api/src/routes/tours/index.ts`) och via GraphQL-frågorna `tours` och `tour` (`api/src/graphql/resolvers.ts`). Bildfilerna går att hämta från `/uploads` (`api/src/app.ts`). E-post och riktiga namn syns inte längre. Vi tog bort `GET /api/tours`, som skickade med dom, före `M12`.
+Det här är skuld 7 ([issue 8](https://github.com/Jesper-beep/utpost-vue/issues/8)). Turer, anteckningar och bilder går att läsa utan inloggning, via GraphQL-frågorna `tours` och `tour` (`api/src/graphql/resolvers.ts`). Bildfilerna går att hämta från `/uploads` (`api/src/app.ts`). Mätpunkterna (GPS-punkter, höjd och puls) kräver inloggning, eftersom `Tour.logs` är `null` utan token.
 
-Den som har tillgång till webbadressen kan se var en användare har rört sig och hur hög pulsen var. Det hindrar inte lanseringen av v1.0, eftersom vi har valt att Utpost ska vara öppet. Många andra webbplatser och communities är låsta, men vi vill att besökare ska kunna se appen i användning och inspireras innan de skapar ett konto. Vår tanke är att när de väl har fått en känsla för vad Utpost erbjuder, blir de också mer benägna att registrera sig. Dessutom består all data i stagingmiljön av påhittad information.
+Vi tog bort tre läsningar i REST (`api/src/routes/tours/index.ts`). `GET /api/tours` skickade med e-post och riktiga namn. `GET /api/tours/:id` skickade med mätpunkterna. `GET /api/tours/latest` hade ingen användare kvar.
 
-Nästa steg är att mätpunkterna kräver inloggning och att registreringen säger att turer och guider är öppna. Tursidan flyttas då till GraphQL, se [api-stil.md](decisions/api-stil.md#uppdatering-14-december-2026).
+Den som har tillgång till webbadressen kan se vilka turer en användare har gjort, med anteckningar och bilder. Det hindrar inte lanseringen av v1.0, eftersom vi har valt att Utpost ska vara öppet. Många andra webbplatser och communities är låsta, men vi vill att besökare ska kunna se appen i användning och inspireras innan de skapar ett konto. Vår tanke är att när de väl har fått en känsla för vad Utpost erbjuder, blir de också mer benägna att registrera sig. Dessutom består all data i stagingmiljön av påhittad information.
+
+Registreringen säger att turer och guider är öppna och att mätpunkter kräver ett konto (`client/src/components/AuthCard.vue`). Tursidan hämtar sin data via GraphQL, se [api-stil.md](decisions/api-stil.md#uppdatering-14-december-2026).
 
 ### Opublicerade guider går att öppna
 
@@ -128,7 +130,7 @@ Inget av detta påverkar användarna, så det hindrar inte lanseringen av `v1.0`
 
 ### Fel visas inte överallt
 
-Det här är skuld 14 ([issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)). Startsidan, profilsidan och formulären för inloggning och registrering visar fel. Guide- och tursidorna hämtar data med `bigFetch`, som bara loggar felet och returnerar en tom lista (`client/src/utils/bigFetch.ts`), så besökaren ser ingenting. `TourList.vue` visar inte felet som urql returnerar i `error`.
+Det här är skuld 14 ([issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)). Startsidan, profilsidan, sidan för en tur och formulären för inloggning och registrering visar fel. Guidelistan och guidesidan hämtar data med `bigFetch`, som bara loggar felet och returnerar en tom lista (`client/src/utils/bigFetch.ts`), så besökaren ser ingenting. `TourList.vue` visar inte felet som urql returnerar i `error`.
 
 Besökaren ser en tom sida när något går fel. Det stoppar inte `v1.0`, eftersom sidorna fungerar när API:et svarar.
 
@@ -160,7 +162,7 @@ Några dokument beskriver koden som den var tidigare. Koden gäller.
 - `backend.md` säger att GraphQL-gränsen är tio anrop per 15 minuter. Den är 100 anrop per Query-fält och IP-adress, och tio gäller bara inloggning och registrering
 - `security.md` beskriver scrypt och 128 MiB i flera avsnitt, men koden använder Argon2id med 19 MiB
 - `backend.md` säger att klienten bara visar "ogiltig indata". Formulären för inloggning och registrering visar fel per fält
-- `backend.md` listar `GET /api/tours` bland adresserna, men den är borttagen
+- `backend.md` listar `GET /api/tours`, `/latest` och `/:id` bland adresserna, men dom är borttagna
 
 ## Lagat efter `M12`
 

@@ -1,9 +1,9 @@
 ---
 title: "Tekniska problem"
-description: "Buggar och problem i Utpost som vi har identifierat och arbetar med under projektets gång, med plats, orsak och allvar."
+description: "Buggar och problem i Utpost som vi har identifierat under projektets gång och som vi följer upp, med information om var de finns, vad de beror på och hur allvarliga de är."
 created: "2026-09-21"
 published_date: "2026-09-21"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -326,3 +326,276 @@ Följande problem är mindre allvarliga än de tio ovan och kan tas efter dem:
 - Vilken annan webbplats som helst kan försöka prata med servern: `api/src/index.js:10`.
 - Servern accepterar meddelanden som är upp till 50 MB stora: `api/src/index.js:11`.
 - Om en tur, guide eller bild tas bort kan hänvisningar till den gamla posten ligga kvar: `api/src/db/migrate.js:6-54`.
+
+## Status vid `M12`
+
+Vid `M12` är 18 av 23 skulder betalda, 3 delvis betalda (skuld 7, 14 och 23) och 2 kvar (skuld 13 och 15). PR betyder pull request (en begäran om att slå ihop en ändring med koden). Skuld 11 till 23 är punkterna under "Övrigt", i samma ordning. Filerna under Referens är koden i dag.
+
+### Skuld 1: sökningen gick att utnyttja
+
+#### Betald
+
+Rättad i PR 70.
+
+#### Referens
+
+- `api/src/services/guides.ts`
+- [issue 2](https://github.com/Jesper-beep/utpost-vue/issues/2)
+
+### Skuld 2: lösenord sparades som klartext
+
+#### Betald
+
+Rättad i PR 70 (scrypt) och PR 77 (Argon2id).
+
+#### Referens
+
+- `api/src/lib/password.ts`
+- [issue 3](https://github.com/Jesper-beep/utpost-vue/issues/3)
+
+### Skuld 3: hemligheter låg i koden
+
+#### Betald
+
+Rättad i PR 47 (hemligheten flyttad ur koden) och PR 63 (en ny hemlighet).
+
+#### Referens
+
+- `api/src/config/env.ts`
+- [issue 4](https://github.com/Jesper-beep/utpost-vue/issues/4)
+
+### Skuld 4: API:et skickade med lösenordet
+
+#### Betald
+
+Rättad i PR 70.
+
+#### Referens
+
+- `api/src/lib/public-user.ts`
+- [issue 5](https://github.com/Jesper-beep/utpost-vue/issues/5)
+
+### Skuld 5: vem som helst kunde ändra guider
+
+#### Betald
+
+Rättad i PR 70.
+
+#### Referens
+
+- `api/src/routes/guides/index.ts`
+- [issue 6](https://github.com/Jesper-beep/utpost-vue/issues/6)
+
+### Skuld 6: vem som helst kunde radera turer
+
+#### Betald
+
+Rättad i PR 70.
+
+#### Referens
+
+- `api/src/routes/tours/index.ts`
+- `api/src/services/tours.ts`
+- [issue 7](https://github.com/Jesper-beep/utpost-vue/issues/7)
+
+### Skuld 7: vem som helst kan läsa turer och mätpunkter
+
+#### Delvis betald
+
+E-post och namn syns inte längre, och mätpunkterna kräver inloggning. Turer, anteckningar och bilder går att läsa utan inloggning, och det är ett val vi har gjort.
+
+#### Referens
+
+- [known-issues.md](known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning)
+- `api/src/graphql/resolvers.ts`
+- [issue 8](https://github.com/Jesper-beep/utpost-vue/issues/8)
+
+### Skuld 8: skadlig kod i en guide kunde köras
+
+#### Betald
+
+Rättad i PR 55 (CSP i nginx) och PR 63 (React-appen borttagen).
+
+#### Referens
+
+- `client/nginx/headers.conf`
+- [issue 9](https://github.com/Jesper-beep/utpost-vue/issues/9)
+
+### Skuld 9: en stor bildstorlek slog ut API:et
+
+#### Betald
+
+Rättad i PR 57 (gräns för antalet pixlar) och PR 68 (bildbehandlingen i en Azure Function).
+
+#### Referens
+
+- `functions/src/image.js`
+- [issue 10](https://github.com/Jesper-beep/utpost-vue/issues/10)
+
+### Skuld 10: fel fick sidan att hänga
+
+#### Betald
+
+Rättad i PR 70 (felhanterare) och PR 74 (Express 5).
+
+#### Referens
+
+- `api/src/middleware/error-handler.ts`
+- [issue 11](https://github.com/Jesper-beep/utpost-vue/issues/11)
+
+### Skuld 11: startsidan behövde fem anrop
+
+#### Betald
+
+Rättad i PR 60 (en GraphQL-fråga).
+
+#### Referens
+
+- `client/src/views/HomeView.vue`
+- [issue 12](https://github.com/Jesper-beep/utpost-vue/issues/12)
+
+### Skuld 12: formulär kunde skicka felaktiga uppgifter
+
+#### Betald
+
+Rättad i PR 70 (Zod) och PR 77 (felen visas per fält).
+
+#### Referens
+
+- `shared/src/schemas/authentication.ts`
+- `api/src/middleware/error-handler.ts`
+- [issue 13](https://github.com/Jesper-beep/utpost-vue/issues/13)
+
+### Skuld 13: guider som inte ska synas kan öppnas
+
+#### Kvar
+
+API:et filtrerar bort opublicerade guider bara i listan över populära guider.
+
+#### Referens
+
+- [known-issues.md](known-issues.md#opublicerade-guider-går-att-öppna)
+- `api/src/services/guides.ts`
+- [issue 14](https://github.com/Jesper-beep/utpost-vue/issues/14)
+
+### Skuld 14: besökaren får inte alltid veta att något gick fel
+
+#### Delvis betald
+
+Rättad i PR 60, PR 63 och PR 77, och tursidan visar nu felet.
+
+Kvar är guidelistan och guidesidan, som hämtar data med `bigFetch`. Den loggar bara felet, och `TourList.vue` visar inte felet från urql.
+
+#### Referens
+
+- [known-issues.md](known-issues.md#fel-visas-inte-överallt)
+- `client/src/utils/bigFetch.ts`
+- [issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)
+
+### Skuld 15: profilsidan hämtar alla turer
+
+#### Kvar
+
+Sidan frågar efter 200 turer, eftersom GraphQL-API:et inte kan filtrera turer per användare.
+
+#### Referens
+
+- [known-issues.md](known-issues.md#profilsidan-hämtar-200-turer)
+- `client/src/components/ProfileArticle.vue`
+- [issue 16](https://github.com/Jesper-beep/utpost-vue/issues/16)
+
+### Skuld 16: turlistan gjorde över 200 databasfrågor
+
+#### Betald
+
+Rättad i PR 61 (DataLoader) och PR 77 (en fråga i REST).
+
+#### Referens
+
+- `api/src/graphql/loaders.ts`
+- `api/tests/graphql/server.test.ts` (testet kräver högst två databasfrågor)
+- [issue 17](https://github.com/Jesper-beep/utpost-vue/issues/17)
+
+### Skuld 17: inloggningen gällde i trettio dagar
+
+#### Betald
+
+Rättad i PR 70 (inloggningen gäller en timme och ligger bara i minnet).
+
+#### Referens
+
+- `api/src/lib/token.ts`
+- `client/src/lib/token.ts`
+- [issue 18](https://github.com/Jesper-beep/utpost-vue/issues/18)
+
+### Skuld 18: det gick inte att skapa konto på webbplatsen
+
+#### Betald
+
+Rättad i PR 47.
+
+#### Referens
+
+- `client/src/views/RegisterView.vue`
+- [issue 19](https://github.com/Jesper-beep/utpost-vue/issues/19)
+
+### Skuld 19: sökord med `&` och `#` gav fel resultat
+
+#### Betald
+
+Rättad i PR 39 och PR 63 (klienten filtrerar guiderna i minnet och bygger ingen sökadress).
+
+#### Referens
+
+- `client/src/components/GuideList.vue`
+- [issue 20](https://github.com/Jesper-beep/utpost-vue/issues/20)
+
+### Skuld 20: ett databasverktyg var installerat men oanvänt
+
+#### Betald
+
+Rättad i PR 77 (API:et ställer sina frågor mot Postgres med Drizzle).
+
+#### Referens
+
+- `api/src/db/postgres.ts`
+- `api/drizzle/`
+- [issue 21](https://github.com/Jesper-beep/utpost-vue/issues/21)
+
+### Skuld 21: andra webbplatser kunde anropa API:et
+
+#### Betald
+
+Rättad i PR 70 (paketet `cors` borttaget).
+
+#### Referens
+
+- `api/src/app.ts`
+- `api/tests/app.test.ts`
+- [issue 22](https://github.com/Jesper-beep/utpost-vue/issues/22)
+
+### Skuld 22: API:et tog emot förfrågningar på 50 MB
+
+#### Betald
+
+Rättad i PR 57 (gränserna 1 MB och 10 MB) och PR 70 (svaret med HTTP-statuskod 413).
+
+#### Referens
+
+- `api/src/app.ts`
+- `api/src/routes/photos/index.ts`
+- [issue 23](https://github.com/Jesper-beep/utpost-vue/issues/23)
+
+### Skuld 23: hänvisningar till borttagna poster blir kvar
+
+#### Delvis betald
+
+Rättad i PR 77. Postgres tar bort turens rader i `tour_logs` och turens bilder när turen raderas.
+
+Kvar är mätpunkterna i MongoDB. Dom raderas inte när turen raderas.
+
+#### Referens
+
+- [known-issues.md](known-issues.md#mätpunkterna-i-mongodb-raderas-inte-med-turen)
+- `api/drizzle/0000_init.sql`
+- [issue 24](https://github.com/Jesper-beep/utpost-vue/issues/24)
