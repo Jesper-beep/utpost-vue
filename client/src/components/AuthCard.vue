@@ -156,6 +156,11 @@ const submit = async () => {
 <template>
 	<div class="auth-card">
 		<h1>{{ title }}</h1>
+		<p v-if="isRegister" class="auth-card__notice">
+			Utpost är för alla, därför har vi valt att göra alla guider och turer
+			öppna. Vill du se detaljerad information, till exempel mätpunkter, behöver
+			du ett konto.
+		</p>
 		<form
 			ref="formElement"
 			class="auth-card__form"
