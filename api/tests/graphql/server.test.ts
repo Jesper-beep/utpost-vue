@@ -146,7 +146,7 @@ describe("GraphQL-API:et mot riktig databas", () => {
 
 	it("Mätpunkterna är `null` när användaren inte är inloggad, och då görs inget anrop till MongoDB.", async () => {
 		const { data, errors, extensions } = await sendGraphql(`
-      query TurUtanInloggning {
+      query TourWithoutLogin {
         tour(id: 1) {
           logs {
             lat
