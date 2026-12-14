@@ -10,14 +10,9 @@ import {
 	deleteTour,
 	findTourDetail,
 	listLatestTours,
-	listTours,
 } from "../../services/tours.ts";
 
 export const toursRouter = Router();
-
-toursRouter.get("/", async (_request, response) => {
-	response.json(await listTours());
-});
 
 toursRouter.get("/latest", async (_request, response) => {
 	response.json(await listLatestTours());

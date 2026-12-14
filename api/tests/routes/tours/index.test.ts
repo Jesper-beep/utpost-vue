@@ -66,6 +66,13 @@ describe("A01 Broken Access Control - vems tur är det?", () => {
 	});
 });
 
+describe("A01 Broken Access Control - vem får se vems uppgifter?", () => {
+	it("GET /api/tours finns inte, så ingen utan inloggning får turägarnas e-post och namn", async () => {
+		const response = await callApi("/api/tours");
+		expect(response.status).toBe(404);
+	});
+});
+
 describe("Validering av indata - A10 Mishandling of Exceptional Conditions", () => {
 	it("ett id som inte är ett tal ger 400, inte ett ohanterat fel", async () => {
 		const response = await callApi("/api/tours/abc");

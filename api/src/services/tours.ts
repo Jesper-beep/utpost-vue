@@ -10,32 +10,15 @@ import {
 } from "../db/schema/tours/index.ts";
 import { getForeignKeyViolationConstraint } from "../lib/database-errors.ts";
 import { removePhoto } from "../lib/photos.ts";
-import { publicUser } from "../lib/public-user.ts";
 import type { CreateTourInput } from "../schemas/tours.ts";
 import type { TokenUser } from "../types/authentication.ts";
 import type {
 	CreateTourResult,
 	DeleteTourResult,
 	TourDetail,
-	TourWithRelations,
 } from "../types/tours.ts";
 
-const TOUR_LIST_LIMIT = 50;
 const LATEST_TOUR_COUNT = 5;
-
-export const listTours = async (): Promise<TourWithRelations[]> => {
-	const rows = await db.query.tours.findMany({
-		limit: TOUR_LIST_LIMIT,
-		orderBy: desc(tours.startedAt),
-		with: {
-			guide: { columns: { bodyHtml: false } },
-			logs: { orderBy: asc(tourLogs.recordedAt) },
-			photos: true,
-			user: true,
-		},
-	});
-	return rows.map((row) => ({ ...row, user: publicUser(row.user) }));
-};
 
 export const listLatestTours = (
 	limit: number = LATEST_TOUR_COUNT,
