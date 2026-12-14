@@ -7,8 +7,8 @@
 # Databaserna har ingen volym. Varje kallstart ger tomma databaser, som api seedar
 # själv (SEED_ON_START).
 #
-# Platshållarna __NAMN__ byts ut av skapa-staging.sh. Pipelinen byter bara avbildning
-# med az containerapp update och rör aldrig den här filen.
+# Platshållarna __NAMN__ byts ut av skapa-staging.sh. Pipelinen byter avbildning och
+# sätter SEED_PASSWORD med az containerapp update, och rör aldrig den här filen.
 location: __LOCATION__
 name: __APP__
 resourceGroup: __RG__

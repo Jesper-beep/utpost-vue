@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { DIFFICULTIES, type UserRole } from "@utpost/shared";
 import { desc, sql } from "drizzle-orm";
+import { config } from "../config/env.ts";
 import { hashPassword } from "../lib/password.ts";
 import { runMigrations } from "./migrate.ts";
 import { db, pool } from "./postgres.ts";
@@ -52,7 +53,6 @@ const GUIDE_TITLE_NAMES = [
 	"Myrleden",
 	"Klippstigen",
 ];
-const TEST_PASSWORD = "hemligt123";
 const EDITOR_EMAIL = "redaktor@utpost.se";
 const MEMBER_EMAIL = "medlem@utpost.se";
 const USER_COUNT = 12;
@@ -104,7 +104,7 @@ const createBodyHtml = (title: string, region: string): string => {
 };
 
 const insertUsers = async (): Promise<number[]> => {
-	const passwordHash = await hashPassword(TEST_PASSWORD);
+	const passwordHash = await hashPassword(config.seedPassword);
 	const rows: (typeof users.$inferInsert)[] = [];
 
 	for (let i = 0; i < USER_COUNT; i++) {
@@ -241,9 +241,7 @@ export const seed = async (): Promise<void> => {
 	if (newestTour === undefined) {
 		throw new Error("Hittade ingen tur att visa testinloggning för");
 	}
-	console.log(
-		`Testinloggning: ${newestTour.user.email} / ${TEST_PASSWORD}, tur ${newestTour.id}`,
-	);
+	console.log(`Testinloggning: ${newestTour.user.email}, tur ${newestTour.id}`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
