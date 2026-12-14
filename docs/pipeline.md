@@ -3,7 +3,7 @@ title: "Pipeline"
 description: "Så går kod från pull request till staging: jobben i CI, vad varje steg fångar, deployen till Azure och reglerna på main."
 created: "2026-09-29"
 published_date: "-"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -149,6 +149,15 @@ Att kommandot gick igenom betyder bara att Azure tog emot beställningen, därf�
 - Första deployen: `utpost-staging--sha-1cccc22-api` (api byts först) och `utpost-staging--sha-1cccc22` (client byts sist)
 - Andra deployen, efter merge av PR 65: `utpost-staging--sha-7c13c74-api` och `utpost-staging--sha-7c13c74`
 
+### Uppdatering 14 december 2026
+
+Deploy sätter nu också lösenordet för testkontona. Jobbet läser hemligheten `SEED_PASSWORD` på miljön `azure-staging` och skickar den till `api` som en miljövariabel (ett värde som programmet läser vid start) med `--set-env-vars`. Saknas hemligheten stoppar jobbet innan något ändras i Azure.
+
+Det ändrar två ställen ovan:
+
+- Jobblistan säger att jobbet byter avbildning på `api` och `client`. Det sätter också `SEED_PASSWORD` på `api`
+- Listan under Deploy säger "Inga lösenord i GitHub". `SEED_PASSWORD` är ett lösenord som ligger som hemlighet
+
 ## Deploy av funktionen
 
 Jobbet publicerar bildfunktionen i `functions/` till Azure Functions. Det är ett eget jobb, eftersom funktionen publiceras som kod. Deploy to Azure staging byter avbildningar.
@@ -161,6 +170,26 @@ Fångar fel som bara syns när koden kör i Azure, till exempel att `sharp` sakn
 - Röktestar funktionen med data som inte är en bild. Svaret ska vara 400. Då vet vi att koden kör och att nyckeln fungerar. Nyckeln hämtas med `az` i jobbet och maskeras i loggen
 
 Att en riktig bild går att behandla i Azure prövas med en uppladdning efter merge.
+
+## Klientens avbildning
+
+Klienten byggs i två steg. Det första (`node:24-slim`) installerar paketen och bygger. Det andra (nginx) får bara med de färdiga filerna i `dist/`. Node och `node_modules` stannar kvar i första steget och följer inte med.
+
+- Före, ett steg med `vite preview`: 410 MB
+- Efter, två steg med nginx: 19,2 MB
+
+Måttet är kolumnen DISK USAGE i `docker image ls`. Avbildningen "före" är den från `af6c6c1`, innan nginx lades till.
+
+### Mät själv
+
+Kommandona bygger klientens avbildning och visar storleken.
+
+In:
+
+```sh
+docker compose build client
+docker image ls utpost-client
+```
 
 ## Regler på main
 

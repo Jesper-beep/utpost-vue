@@ -3,7 +3,7 @@ title: "Säkerhet"
 description: "Så skyddar vi Utpost efter M8: hotbilden, autentiseringen, OWASP Top 10 (2025) risk för risk, säkerhetshålen vi fixade och testade, valideringen, headers, skanningen i pipelinen samt kända brister."
 created: "2026-11-16"
 published_date: "-"
-last_modified_date: "2026-12-11"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -180,11 +180,41 @@ Ja, eftersom lösenord och token är det som är värt att stjäla.
 
 - API:et sparade lösenorden i klartext med `plaintext:` framför (skuld 2)
 - Vid inloggning och registrering skickade API:et tillbaka hela användarposten, också lösenordet (skuld 4)
-- Hemligheten för token låg i koden (skuld 3). Vi lagade det i M6, se [Hemligheten](../README.md#hemligheten) i README
+- Hemligheten för token låg i koden (skuld 3). Vi lagade det i M6, se [Hemligheten ur koden (M6)](#hemligheten-ur-koden-m6)
 
 #### Rättning
 
 PR #70 (steg 2) införde scrypt i `password.js` och `publicUser` i `auth.js`. Seedskriptet (som fyller databasen med testdata) räknar ut hashvärdet för `hemligt123` en gång och använder det för alla testkonton. Typen `LoginResponse.user` i `shared` innehåller bara de publika fälten.
+
+#### Hemligheten ur koden (M6)
+
+`JWT_SECRET` låg i `api/src/config.js` sedan första commiten (skuld 3). Vi har tagit bort den ur koden och bytt ut den. Det gamla värdet används inte längre någonstans.
+
+Det nya värdet finns lokalt i vår egen `.env`, som inte ligger i repot. `.env.example` visar vilka namn som behövs. I Azure skapar `infra/azure/skapa-staging.sh` värdet med `openssl rand` och sparar det som hemlighet i Container Apps. Det skrivs aldrig i någon fil.
+
+Kommandot visar dom commits där hemligheten lades till eller togs bort.
+
+In:
+
+```sh
+git log --oneline -S "utpost-super-secret"
+```
+
+Ut:
+
+```text
+b22c6ed Steg 2 - Hemligheten ur koden och roterad
+6faf346 Steg 1 - Molnfärdig: konfiguration utifrån och sha i health
+e86dae3 Move API URL and secrets to env files
+4ef828f M0 slutförd
+4497d54 Initial commit
+```
+
+- `4497d54`: hemligheten läggs in i `config.js`
+- `4ef828f`: `docs/debt.md` citerar den
+- `e86dae3`: borttagen ur `config.js`
+- `6faf346`: borttagen ur `docs/debt.md`
+- `b22c6ed`: sökkommandot ovan visar början av värdet, men inte värdet i sin helhet
 
 #### Test
 

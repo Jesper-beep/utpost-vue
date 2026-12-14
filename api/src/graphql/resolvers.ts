@@ -100,8 +100,17 @@ export const resolvers = {
 				return loaders.guide.load(tour.guideId);
 			}
 		},
-		logs: (tour: TourRow, _arguments: unknown, { loaders }: GraphQLContext) =>
-			loaders.logs.load(tour.id),
+		logs: (
+			tour: TourRow,
+			_arguments: unknown,
+			{ loaders, user }: GraphQLContext,
+		) => {
+			if (user === null) {
+				return null;
+			} else {
+				return loaders.logs.load(tour.id);
+			}
+		},
 		photos: (tour: TourRow, _arguments: unknown, { loaders }: GraphQLContext) =>
 			loaders.photos.load(tour.id),
 		startedAt: (tour: TourRow) => iso(tour.startedAt),

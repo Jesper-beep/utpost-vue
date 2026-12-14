@@ -2,7 +2,7 @@
 # skapa-staging.sh - Utposts staging i Azure Container Apps (M6)
 #
 # Skapar miljön och appen ur staging.yaml. Körs en gång per team, av en människa.
-# Pipelinen skapar inget, den byter bara avbildning i appen (jobbet Deploy i ci.yml).
+# Pipelinen skapar inget, den byter avbildning och sätter SEED_PASSWORD i appen (jobbet Deploy i ci.yml).
 #
 # Användning:
 #   az login

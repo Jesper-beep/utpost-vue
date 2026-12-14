@@ -3,8 +3,8 @@ title: "Databas"
 description: "Beslut om databas för turer, med uppmätta siffror (storlek på /api/tours-svaret, antal rader i tour_logs och största turen). Del av M3-momentet. Uppdaterad i M5 med migreringen av turloggarna."
 created: "2026-10-12"
 published_date: "2026-10-12"
-last_modified_date: "2026-11-25"
-version: 3
+last_modified_date: "2026-12-14"
+version: 4
 ---
 
 ## Beslut
@@ -45,6 +45,42 @@ M5 kräver att turloggarna ligger i MongoDB, så vi flyttade dem enligt [dokumen
 - Stämmer det inte avslutas skriptet med felkod 1
 - `seed` nollställer Postgres men inte MongoDB. Kör därför `migrate:logs` efter varje seed
 
+### Så såg körningarna ut
+
+#### Första körningen
+
+Mot en tom samling.
+
+In:
+
+```sh
+npm run migrate:logs
+```
+
+Ut:
+
+```text
+Postgres: 200 turer, 5943 rader i tour_logs
+MongoDB:  200 dokument i tours (200 nya, 0 ersatta, 0 borttagna), 5943 mätpunkter
+Tid: 76 ms
+Verifierat: inget tappades på vägen.
+```
+
+#### Andra körningen
+
+Samma kommando igen.
+
+Ut:
+
+```text
+Postgres: 200 turer, 5943 rader i tour_logs
+MongoDB:  200 dokument i tours (0 nya, 200 ersatta, 0 borttagna), 5943 mätpunkter
+Tid: 50 ms
+Verifierat: inget tappades på vägen.
+```
+
+Andra gången skapas inget nytt.
+
 ## Uppdatering 25 november 2026
 
 Backenden är omarbetad, se [dokumentet om backenden](../backend.md). Beslutet gäller fortfarande, men kommandona och siffrorna nedan hör till koden före omarbetningen.
@@ -52,6 +88,12 @@ Backenden är omarbetad, se [dokumentet om backenden](../backend.md). Beslutet g
 - Migreringar från Drizzle Kit i `api/drizzle/` skapar tabellerna, i stället för `schema.js`. Kolumnerna är fortfarande snake_case i Postgres, men API:et skickar camelCase
 - Skripten `mongo:smoke` och `mongo-smoke.js` är borttagna. `migrate:logs` flyttar mätpunkterna till MongoDB och kontrollerar att inget tappades
 - `tour_logs`, `photos` och `tours` har fått främmande nycklar och index, bland annat på `(tour_id, recorded_at)` i `tour_logs`
+
+## Uppdatering 14 december 2026
+
+`GET /api/tours`, `GET /api/tours/latest` och `GET /api/tours/:id` är borttagna, så steg 5 i [Migrering i M5](#migrering-i-m5) (byt REST-läsningarna till MongoDB) gäller inte längre.
+
+Tabellen `tour_logs` ligger kvar, eftersom seed skriver dit och `migrate:logs` läser därifrån. Ingen annan kod i API:et läser den, och testerna använder den för att jämföra antalet mätpunkter.
 
 ## Nuläge och bakgrund
 
@@ -303,6 +345,16 @@ Det ger oss ett uppslag per tur, men punkterna är krångligare att indexera och
 ### Ett dokument per tur i MongoDB
 
 Det vi väljer om uppgiften kräver MongoDB. En tur läses oftast som en helhet, och dokumentet blir något mindre än raderna (544 kB mot 648 kB för 200 turer).
+
+## Vad som hade fått oss att byta
+
+### Gränsen för punkter
+
+Ett tur-dokument rymmer upp till 5 000 punkter. Får en tur fler, till exempel om en punkt sparas varje sekund, lägger vi punkterna i en egen samling (`tour_points`), med högst 1 000 punkter per dokument.
+
+### Riktiga turer
+
+Siffrorna kommer från påhittad data med 20 till 39 punkter per tur, medan en riktig tur har ungefär 300. Visar en mätning på riktiga turer en större skillnad än de 16 % vi mätte, flyttar vi hela turen till MongoDB enligt [Migrering i M5](#migrering-i-m5).
 
 ## Konsekvenser
 

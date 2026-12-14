@@ -3,8 +3,8 @@ title: "Teststrategi"
 description: "Teststrategi för Team 6 i kursen Avancerad frontend-utveckling. Del av M2-momentet. Uppdaterad i M5 med integrationstester för API:et och i M7 med tester för bilduppladdningen."
 created: "2026-10-06"
 published_date: "2026-10-06"
-last_modified_date: "2026-11-25"
-version: 3
+last_modified_date: "2026-12-14"
+version: 4
 ---
 
 Utöver rena "funktionstester" som kontrollerar komponenter, datahämtningar (fetch) och liknande, vill vi även testa sådant som vi tror att många missar, exempelvis: har varje sida en titel och är den unik? Hygienfaktorer med andra ord.
@@ -18,6 +18,13 @@ Backenden är omarbetad, se [dokumentet om backenden](backend.md). Resten av det
 - API:ets tester ligger nu bara i `api/tests`, i samma mappstruktur som `api/src`. GraphQL-testet ligger i `tests/graphql/server.test.ts`, och `tests/photos.test.ts` är flyttat till `tests/routes/photos/index.test.ts`, där det körs mot den riktiga databasen med bara bildfunktionen ersatt
 - Testet för `handleUnhandledRejection` är borttaget, eftersom `lib/unhandledRejection.js` är borttaget
 - Nya tester täcker hastighetsbegränsningen (HTTP-statuskod 429), ett avstånd som inte är ett tal och ett svar från bildfunktionen med fel form
+
+## Uppdatering 14 december 2026
+
+- `components/TourArticle.test.ts` har skrivits om eftersom tursidan nu hämtar turen med urql i stället för `bigFetch`. Testet täcker även mätpunkterna, en tur som inte finns och felhantering
+- Mätpunkterna är `null` utan inloggning. GraphQL-testet i `server.test.ts` skickar därför med en token när det hämtar dem
+- `GET /api/tours`, `GET /api/tours/latest` och `GET /api/tours/:id` har tagits bort. Tester som tidigare anropade dessa rutter kontrollerar nu att de svarar med HTTP-statuskod 404
+- Avsnitten [Vyer med genererade typer](#vyer-med-genererade-typer) och [Typkontrollen fångar ett borttaget fält](#typkontrollen-fångar-ett-borttaget-fält) tillhör M5 och har flyttats från README
 
 ## Så testar du
 
@@ -200,6 +207,36 @@ it.each(routes.map((route) => toUrl(route.path)))(
   },
 );
 ```
+
+### Vyer med genererade typer
+
+- `HomeView`: använder frågan `Startsidan`, testad i `client/tests/views/HomeView.test.ts`
+- `TourList` (i `TourListView`): använder frågan `Turlistan`, testad i `client/tests/components/TourList.test.ts`
+
+Vi skriver frågorna med `graphql(...)`, och codegen genererar typerna från schemat i `client/src/gql/`. Båda testerna ersätter `@urql/vue` med en låtsasversion. Här är de sista raderna från `npm test` i klienten:
+
+```text
+ Test Files  6 passed (6)
+      Tests  32 passed (32)
+   Start at  12:40:50
+   Duration  628ms (environment 65%, import 17%, tests 12%, transform 6%, worker 1%)
+```
+
+### Typkontrollen fångar ett borttaget fält
+
+`npm run typecheck` kör `codegen` först. Vi testade att ta bort `lengthKm` från `type Guide` i `api/src/graphql/schema.ts` på en separat branch. Kommandot avbröts med följande fel:
+
+```text
+GraphQL Document Validation failed with 2 errors;
+    Error 0: Cannot query field "lengthKm" on type "Guide".
+      at client/src/views/HomeView.vue:10:4
+
+  Error 1: Cannot query field "lengthKm" on type "Guide".
+      at client/src/views/HomeView.vue:19:4
+One or more errors occurred, no files were generated.
+```
+
+Branchen slogs aldrig ihop med main och har sedan tagits bort.
 
 ### API
 

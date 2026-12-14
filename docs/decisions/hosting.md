@@ -3,8 +3,8 @@ title: "Hosting"
 description: "Beslut om var Utpost körs i molnet, med bortvalda alternativ, vad vi faktiskt hyr och vad som låser oss till Azure. Del av M6-momentet."
 created: "2026-11-03"
 published_date: "-"
-last_modified_date: "2026-11-09"
-version: "2"
+last_modified_date: "2026-12-14"
+version: "3"
 ---
 
 ## Beslut
@@ -26,6 +26,12 @@ Produktion är inte beslutad. Det vi vet om den står under [Staging och produkt
 - Pipelinen loggar in med OIDC, utan lösenord i GitHub
 - Prenumerationen och resursgrupperna finns redan i kursen, så vi behöver inget betalkort
 - Beslutet gäller staging. Produktion är inte beslutad
+
+## Uppdatering 14 december 2026
+
+Pipelinen byter inte bara avbildning. Den sätter också `SEED_PASSWORD` på `api` vid varje merge, som en vanlig miljövariabel, så att testkontona i stagingmiljön har ett lösenord som bara vi känner till i stället för `hemligt123`.
+
+Därför stämmer inte längre att GitHub saknar lösenord. Inloggningen mot Azure använder fortfarande OIDC, men GitHub har nu hemligheten `SEED_PASSWORD`. Lokalt i Compose är lösenordet fortfarande `hemligt123`.
 
 ## Vad vi faktiskt hyr
 
@@ -75,6 +81,55 @@ Förbrukning hittills: appen har varit vaken c:a en timme, från att vi skapade 
 Gratiskvoten är 180 000 vCPU-sekunder per månad. Med 1,75 vCPU räcker den till c:a 28,6 vakna timmar för hela klassen tillsammans.
 
 Siffran är en uppskattning. Portalens kostnadsanalys har vi inte kunnat läsa.
+
+## Så såg första starten ut
+
+Kommandot hämtar loggen från `api`-containern. Postgres behövde några sekunder på sig, och API:et väntade in den.
+
+In:
+
+```sh
+az containerapp logs show --container api --tail 30
+```
+
+Ut:
+
+```text
+boot: väntar på Postgres (1/30): connect ECONNREFUSED 127.0.0.1:5432
+boot: väntar på Postgres (2/30): connect ECONNREFUSED 127.0.0.1:5432
+boot: väntar på Postgres (3/30): connect ECONNREFUSED 127.0.0.1:5432
+boot: tom databas, seedar
+Seed klar: 12 användare, 40 guider, 200 turer, 5953 loggpunkter.
+Postgres: 200 turer, 5953 rader i tour_logs
+MongoDB:  200 dokument i tours (200 nya, 0 ersatta, 0 borttagna), 5953 mätpunkter
+Tid: 133 ms
+Verifierat: inget tappades på vägen.
+API lyssnar på http://localhost:4000
+```
+
+Loggen är från före omarbetningen av backenden. Raderna börjar nu med `prepare:` i stället för `boot:`.
+
+## Konfiguration utifrån
+
+nginx-mallen `client/nginx/default.conf.template` ligger i `/etc/nginx/templates/` i client-containern. Vid start byter nginx ut `${API_UPSTREAM}` mot värdet i miljön.
+
+- Compose: `API_UPSTREAM=api:4000`
+- Azure: `API_UPSTREAM=localhost:4000`, eftersom containrarna i appen delar localhost
+
+Kommandot visar de renderade raderna ur nginx-konfigurationen i client-containern.
+
+In:
+
+```sh
+docker compose exec client cat /etc/nginx/conf.d/default.conf | grep proxy_pass
+```
+
+Ut:
+
+```text
+proxy_pass http://api:4000;
+proxy_pass http://api:4000;
+```
 
 ## Alternativ vi jämförde
 
@@ -166,6 +221,16 @@ Ingenting i avbildningarna vet att de kör i Azure. Fyra filer och några värde
 
 - Compose: `/data/uploads`, på en volym
 - Azure: `/data/uploads`, utan volym
+
+## Vad som hade fått oss att byta
+
+### Gratiskvoten
+
+Kvoten är 180 000 vCPU-sekunder per månad, och med 1,75 vCPU räcker den till c:a 28,6 vakna timmar för hela klassen. Går den åt före månadens slut, eller visar portalens kostnadsanalys att appen kostar pengar, minskar vi tiden appen är vaken eller byter plattform till något av alternativen.
+
+### Riktiga användare
+
+Stagingmiljön har ingen volym och ingen backup, och datan är påhittad. Får Utpost riktiga användare vars turer inte får försvinna, behöver vi hanterade databaser med backup, se [Staging och produktion är inte samma sak](#staging-och-produktion-är-inte-samma-sak).
 
 ## Konsekvenser
 
