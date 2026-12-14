@@ -3,7 +3,7 @@ title: "Rendering"
 description: "Anger var guider och turer renderas (i webbläsaren, på servern eller vid byggtillfället) och hur en sida som inte finns (eller har något fel) får rätt statuskod. Ingår i M10-momentet."
 created: "2026-11-30"
 published_date: "-"
-last_modified_date: "2026-11-30"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -28,6 +28,12 @@ Problemet är att detta även gäller adresser till guider som inte finns, till 
 Det beror på att guiderna använder Client-Side Rendering (CSR), vilket innebär att innehållet byggs upp i webbläsaren. Nginx skickar därför samma `index.html` oavsett vilken guide som efterfrågas. Den här lösningen är nödvändig för att direktlänkar och omladdningar ska fungera med Vue Router i history mode. Vue Router läser sedan av adressen i webbläsaren, och först när applikationen hämtat informationen från API:et kan den avgöra om guiden faktiskt finns.
 
 Med Static Site Generation (SSG) fungerar det annorlunda. Varje guide genereras som en egen HTML-fil vid bygget. Nginx kan då kontrollera om den efterfrågade filen finns och returnera HTTP-statuskod 404 om den saknas, utan att behöva starta applikationen i webbläsaren.
+
+## Uppdatering 14 december 2026
+
+Vi har ännu inte genomfört stegen under [Genomförande](#genomförande). Routern saknar adresser för `/404`, `/500` och `/503`, och nginx saknar motsvarande `location`-block. Om en tur eller guide saknas returneras därför fortfarande HTTP-statuskod 200.
+
+Rutten `/api/tours/<id>` finns inte längre. I GraphQL returneras `null` om en tur saknas, medan ett ogiltigt id ger felkoden `BAD_USER_INPUT`. I stället för att skicka besökaren vidare till `/404` visar tursidan meddelandet "Turen finns inte."
 
 ## Detta valde vi mellan
 
@@ -76,6 +82,16 @@ Sidorna genereras på servern när en besökare begär dem. Innehållet leverera
 
 - Kräver en container till i stagingmiljön, eftersom nginx inte kan köra Vue och något måste bygga sidorna vid varje besök
 - Servern kör Vue när en sida efterfrågas. En cache kan återanvända färdiga sidor
+
+## Vad som hade fått oss att byta
+
+### Soft 404
+
+I dag ger en tur eller guide som saknas HTTP-statuskod 200. Om Google Search Console visar att sidorna klassas som soft 404, eller om vi får krav på bättre sökmotoroptimering, genomför vi SSG för guider och omdirigeringarna enligt [Genomförande](#genomförande).
+
+### Byggtiden
+
+SSG kräver ett nytt bygge vid varje publicering, och API:et måste vara igång medan bygget körs. Om bygget tar så lång tid att redaktionen inte vill vänta på det, eller om vi får betydligt fler guider än de 40 som finns i testdatan, går vi över till inkrementella byggen eller SSR.
 
 ## Nulägesbild
 

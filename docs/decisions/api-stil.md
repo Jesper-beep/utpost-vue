@@ -3,7 +3,7 @@ title: "GraphQL"
 description: "Beslut om huruvida GraphQL ersätter eller kompletterar REST, med uppmätta siffror för startsidan. Del av M4-momentet."
 created: "2026-10-19"
 published_date: "-"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -63,6 +63,16 @@ Guidelistan och guidesidan (steg 1, 2 och 4) ingår inte och hör till skuld 14.
 - Svaret blir bara c:a 16 % mindre: 26020 mot 30845 byte. Kortet visar 180 tecken av `body_html` men vi hämtar hela texten. GraphQL kan välja fält, inte klippa dem
 - GraphQL fixar inte N+1: 191 databasfrågor mot 201 för 50 turer. Varje tur ger en fråga var för `user`, `photos` och `logs`, och en för `guide` om turen har en. Det tar vi i M5
 - Bara läsningar med flera anrop tjänar på GraphQL. Inloggning är ett enda anrop. Bilder skickas som filer, och det hjälper inte GraphQL till med. De stannar i REST, och inget i mätningarna talar för att skriva om dem
+
+## Vad som hade fått oss att byta
+
+### Taket för anrop
+
+GraphQL har en gräns på 100 anrop per `Query`-fält, IP-adress och 15 minuter. Når en vanlig besökare gränsen när fler sidor läser via GraphQL, höjer vi gränsen eller flyttar läsningar tillbaka till REST.
+
+### Skrivningar med flera anrop
+
+Skrivningarna stannar i REST, eftersom inloggning är ett enda anrop och bilder skickas som filer. Får vi en skrivning som kräver flera anrop i följd, som läsningarna gjorde före M4 (startsidan gick från 4 anrop till 1), flyttar vi den till GraphQL.
 
 ## Bakgrund
 
@@ -275,6 +285,67 @@ graphql Startsidan: N databasfrågor
 - Vad: 50 turer, med `user`, `guide`, `photos` och `logs`
 - Storlek: 66285 byte, c:a 64,7 kB
 - Frågor: 191
+
+## Mätningar i M5
+
+Vi mäter den tyngsta GraphQL-frågan, `AllaTurer`. Den hämtar 50 turer med `user`, `guide`, `photos` och `logs`. Samma databas med testdata används före och efter. Så mättes den i M4, se [Mätningar](#mätningar).
+
+### N+1 med DataLoader
+
+#### Före
+
+Mätt på `main`, innan DataLoader.
+
+- Databasfrågor: 190
+- Storlek: 66732 byte
+
+De 190 frågorna är:
+
+- 1 fråga för listan
+- 150 frågor för `user`, `photos` och `logs`, en per tur och relation
+- 39 frågor för `guide`, bara för turer som har en guide
+
+Antalet varierar något mellan omgångar med ny testdata. Ungefär var fjärde tur saknar guide.
+
+#### Efter
+
+- Databasfrågor: 5
+- Storlek: 66765 byte
+
+De 5 frågorna är 1 för listan och 1 per relation: `user`, `guide`, `photos` och `logs`. Storleken skiljer sig bara med `extensions` i svaret. Mätpunkterna läses nu ur MongoDB.
+
+#### Mät själv
+
+Kommandona skickar frågan och skriver ut svarets storlek i byte. Sedan visar dom raden `graphql AllaTurer: N databasfrågor` ur API-loggen. Antalet står också i svaret, under `extensions.databasfragor`.
+
+In:
+
+```sh
+curl -s localhost:3001/graphql -H "Content-Type: application/json" -d '{"query":"query AllaTurer { tours(limit: 50) { id user { displayName } guide { title } photos { id } logs { recordedAt } } }"}' | wc -c
+docker logs utpost-api | grep graphql
+```
+
+### Cachen i klienten
+
+Klienten använder urql med `cacheExchange`, som svarar ur minnet på samma fråga med samma variabler.
+
+- Hård omladdning av startsidan: 1 anrop (`Startsidan`)
+- Turer: 1 anrop (`Turlistan`)
+- Tillbaka till startsidan och fram till Turer igen: 0 nya anrop
+- Storlek på `Turlistan`: 6551 byte, mot 278 kB för `/api/tours`, som vi har tagit bort (se [databas.md](databas.md))
+
+#### Mät själv
+
+Kommandona räknar hur många GraphQL-frågor API:et har kört och visar de fyra sista. Kör dom före och efter att du går mellan vyerna med webbläsarens bakåt- och framåt-knappar. Antalet gick här från 28 till 29.
+
+In:
+
+```sh
+docker logs utpost-api | grep graphql | wc -l
+docker logs utpost-api | grep graphql | tail -n 4
+```
+
+Logotypen i `MainHeader.vue` är medvetet en vanlig länk (`<a href="/">`). Den laddar om sidan, och en omladdning tömmer cachen. Använd därför bakåt- och framåt-knapparna när du mäter.
 
 ## Schema
 

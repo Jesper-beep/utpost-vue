@@ -22,15 +22,15 @@ Databasen fylls med testdata av sig själv vid första starten, eftersom Compose
 
 #### Efter kodändringar
 
-- Containrarna kör koden som fanns när de byggdes. Kör därför `npm run docker:up` igen för att bygga om och se dina ändringar.
+- Containrarna kör koden som fanns när dom byggdes. Kör därför `npm run docker:up` igen för att bygga om och se dina ändringar
 
-#### Vue-klienten (client/) med Vite istället för nginx
+#### Vue-klienten (client/) med Vite i stället för nginx
 
-Docker servar Vue-klienten (client/) med nginx. I utvecklarläge rekommenderas att köra den via Vite istället. Då ligger API:et och databasen kvar i Docker och bara klienten körs via Vite.
+Docker servar Vue-klienten (client/) med nginx. Under utveckling rekommenderar vi att du kör den via Vite i stället. Då ligger API:et och databasen kvar i Docker och bara klienten körs via Vite.
 
 Vite skickar `/api`, `/uploads` och `/graphql` vidare till `http://localhost:4000`, men API:et i Docker har ingen publicerad port.
 
-Lägg därför tillbaka `ports: "127.0.0.1:4000:4000"` under `api` i `compose.yaml` och kör `npm run docker:up` igen. Checka inte in det.
+Lägg därför tillbaka `ports: "127.0.0.1:4000:4000"` under `api` i `compose.yaml` och kör `npm run docker:up` igen. Lägg inte in det i repot.
 
 Kör sedan:
 
@@ -43,7 +43,7 @@ npm run dev:client
 - `npm run docker:client:stop` slutar serva via nginx
 - `npm run dev:client` börjar serva via Vite
 
-Eftersom båda "tjänsterna" använder port `3001`, måste den ena stoppas innan den andra kan startas.
+Eftersom nginx och Vite använder samma port, `3001`, måste du stoppa den ena innan du startar den andra.
 
 - När du kör via Vite så använder du `Ctrl+C` i terminalen för att avbryta
 - Därefter kan du använda `npm run docker:client:start` för att serva via nginx igen
@@ -51,11 +51,11 @@ Eftersom båda "tjänsterna" använder port `3001`, måste den ena stoppas innan
 #### Felsökning och övrigt
 
 - Kontrollera API:et med `curl localhost:3001/api/health`. Båda databaserna ska visa `ok`: `{"mongodb":"ok","ok":true,"postgres":"ok","sha":"dev"}`
-- Felsöker du API:et direkt kan du lägga tillbaka `ports: "127.0.0.1:4000:4000"` under `api` i `compose.yaml`. Checka inte in det
+- Felsöker du API:et direkt kan du lägga tillbaka `ports: "127.0.0.1:4000:4000"` under `api` i `compose.yaml`. Lägg inte in det i repot
 - Öppna <http://localhost:3001/graphql> i webbläsaren för GraphiQL
-- Databasfrågorna för varje GraphQL-fråga loggas av API:et: `docker logs utpost-api | grep graphql`
+- API:et loggar databasfrågorna för varje GraphQL-fråga: `docker logs utpost-api | grep graphql`
 - Stoppa med `npm run docker:down`
-- Stoppa och ta bort databasen med `npm run docker:reset`, kör sedan `npm run docker:up`. Databasen seedas och migreras av sig själv vid start
+- Stoppa och ta bort databasen med `npm run docker:reset`, kör sedan `npm run docker:up`. Databasen fylls med testdata och migreras av sig själv vid start
 - Turernas mätpunkter läses ur MongoDB i GraphQL. Kör `npm run docker:migrate-logs` efter varje `npm run docker:seed`, annars blir mätpunkterna tomma
 
 ### Bara databasen i Docker
@@ -84,9 +84,18 @@ npm run dev
 
 Stoppa containrarna med `npm run docker:down` innan du byter sätt. Annars är porten 3001 upptagen.
 
+### Logga in
+
+Testdatan har tolv användare med samma lösenord. Dom två första är:
+
+- `redaktor@utpost.se` är redaktör och får ändra guider
+- `medlem@utpost.se` är en vanlig medlem
+
+Lokalt är lösenordet `hemligt123`. I stagingmiljön är det värdet i hemligheten `SEED_PASSWORD`, se [Var hemligheterna finns](#var-hemligheterna-finns).
+
 ### Bildfunktionen
 
-Bilderna behandlas av en Azure Function i `functions/`. Den måste köra för att en uppladdning ska fungera, oavsett hur du kör Utpost.
+En Azure Function i `functions/` behandlar bilderna. Den måste köra för att en uppladdning ska fungera, oavsett hur du kör Utpost.
 
 Du behöver Azure Functions Core Tools (`func`). Kör sedan i ett eget fönster:
 
@@ -98,9 +107,49 @@ npm --prefix functions start
 
 - Funktionen lyssnar på <http://localhost:7071/api/process-image>
 - Compose pekar API-containern dit med `IMAGE_FUNCTION_URL`. Kör du API:et på din dator sätter du den i `api/.env`
-- Kör funktionen inte får uppladdningen svaret 502
+- Kör funktionen inte får uppladdningen HTTP-statuskod 502
 - Funktionens tester körs med `npm --prefix functions test`
 - Beslutet och mätningarna står i [serverless.md](docs/decisions/serverless.md)
+
+## Arkitektur
+
+Så hänger delarna ihop. Pilarna visar vem som anropar vem.
+
+```mermaid
+flowchart LR
+  B[Webbläsaren] --> K["client: nginx och Vue"]
+  K -->|"/api, /graphql, /uploads"| A["api: Express och GraphQL"]
+  A --> P[("Postgres")]
+  A --> M[("MongoDB")]
+  A --> C["Contentful"]
+  C -->|"webhook"| A
+  A -->|"bilderna"| F["Azure Function: process-image"]
+  subgraph ACA["Azure Container Apps (stagingmiljön)"]
+    K
+    A
+    P
+    M
+  end
+  G["GitHub Actions"] -->|"avbildningar och driftsättning"| ACA
+  G -->|"publicerar"| F
+```
+
+### Var delarna körs
+
+Lokalt kör Docker Compose klienten, API:et, Postgres och MongoDB. I molnet körs alla fyra som en app i Azure Container Apps. Containrarna delar `localhost`, och det är bara klienten som är tillgänglig utifrån.
+
+Bildfunktionen är en separat Azure Function. Lokalt startar du den själv med `func` på port 7071.
+
+Contentful är ett CMS där redaktörerna skapar och hanterar innehållet. Det körs som en separat tjänst utanför repot. När en redaktör publicerar något anropar Contentful API:et via en webhook (ett automatiskt anrop). API:et tömmer då sin cache och hämtar det senaste innehållet på nytt.
+
+### Skillnader i molnmiljön
+
+- Azure stänger av appen när den inte används. Det första anropet efter en paus tar ungefär en minut
+- Databaserna saknar persistent lagring och fylls därför med testdata på nytt varje gång appen startar efter en paus
+- `API_UPSTREAM` pekar på `localhost:4000` i stället för `api:4000`
+- Vid varje merge till `main` uppdaterar pipelinen avbildningarna för `api` och `client` och sätter lösenordet för testkontona
+
+Bakgrunden till besluten finns under [Dokumentation](#dokumentation)
 
 ## Struktur
 
@@ -120,35 +169,9 @@ Azure Function som behandlar bilderna med `sharp`. API:et skickar bilderna dit.
 
 Kod som delas mellan delarna.
 
-## Avbildningar
-
-### Client-avbildningen
-
-Klienten byggs i två steg. Det första (`node:24-slim`) installerar paketen och bygger. Det andra (nginx) får bara med de färdiga filerna i `dist/`. Node och `node_modules` stannar kvar i första steget och följer inte med.
-
-- Före, ett steg med `vite preview`: 410 MB
-- Efter, två steg med nginx: 19,2 MB
-
-Måttet är DISK USAGE i `docker image ls`. Mät själv med:
-
-```sh
-docker compose build client
-docker image ls utpost-client
-```
-
-*Bygger klientens avbildning och visar storleken.*
-
-Observera att "före" är avbildningen från `af6c6c1`, innan nginx lades till.
-
-### Publicering
-
-Jobbet Docker-avbildningar i pipelinen bygger avbildningarna. Vid  en PR byggs dom bara, och vid en push till main publiceras de.
-
-Pusha aldrig avbildningar från din egen dator.
-
 ## Miljövariabler
 
-Projektets rot, `api/` och `client/` har var sin `.env`-fil som inte ska checkas in.
+Projektets rot, `api/` och `client/` har var sin `.env`-fil som inte ska läggas in i repot.
 
 Kopiera `.env.example` enligt nedan:
 
@@ -165,7 +188,7 @@ Vilka filer du behöver beror på hur du kör Utpost:
 
 ### `.env` i roten
 
-Läses av Docker Compose. Miljövariablerna används av både databaserna och API-containern.
+Docker Compose läser den. Både databaserna och API-containern använder miljövariablerna.
 
 #### `POSTGRES_USER`, `POSTGRES_PASSWORD` och `POSTGRES_DB`
 
@@ -204,7 +227,7 @@ Kör du API:et utanför Docker måste miljövariablerna för Postgres och MongoD
 
 Kör du allt i Docker behöver du inte tänka på det. Då bygger Compose båda adresserna åt dig, med `postgres` och `mongo` som värdnamn.
 
-Databaserna läser användare och lösenord första gången de startar. Ändrar du värdena i `.env` behöver du:
+Databaserna läser användare och lösenord första gången dom startar. Ändrar du värdena i `.env` behöver du:
 
 - Köra `npm run docker:reset`
 - Köra `npm run docker:up`
@@ -246,16 +269,16 @@ Hastighetsbegränsningen (en gräns för hur många anrop en klient får göra u
 
 - Valfri, standard tom
 - Adressen till bildfunktionen. Lokalt: `http://localhost:7071/api/process-image`
-- Utan den får uppladdningen svaret 502
+- Utan den får uppladdningen HTTP-statuskod 502
 
 #### `IMAGE_FUNCTION_KEY`
 
 - Valfri, standard tom
-- Skickas i headern `x-functions-key`. I Azure är den en secret
+- Skickas i headern `x-functions-key`. I Azure är den en hemlighet
 
 #### `CONTENTFUL_SPACE_ID`
 
-Contentful (ett CMS, där redaktörerna skriver innehåll) levererar notiser och guidetexter till API:et.
+Contentful levererar notiser och guidetexter till API:et.
 
 - Valfri, standard tom
 - Utan den och `CONTENTFUL_DELIVERY_TOKEN` är CMS:et avstängt, och API:et svarar med tomma listor
@@ -289,8 +312,14 @@ Contentful (ett CMS, där redaktörerna skriver innehåll) levererar notiser och
 
 #### `SEED_ON_START`
 
-- Valfri, `1` seedar en tom databas vid start (`src/db/prepare.ts`)
+- Valfri, `1` fyller en tom databas med testdata vid start (`src/db/prepare.ts`)
 - Compose sätter den till `1`
+
+#### `SEED_PASSWORD`
+
+- Valfri, standard `hemligt123`
+- Lösenordet som alla testkonton får när databasen fylls med testdata
+- I Azure sätter pipelinen den från hemligheten `SEED_PASSWORD`, se [Var hemligheterna finns](#var-hemligheterna-finns)
 
 #### `GIT_SHA`
 
@@ -320,67 +349,38 @@ Starta om dev-servern efter att du ändrat en `.env`-fil.
 
 nginx fyller i `${API_UPSTREAM}` i `client/nginx/default.conf.template` när containern startar. Kontrollera med `docker compose exec client cat /etc/nginx/conf.d/default.conf`.
 
+## Var hemligheterna finns
+
+Hemligheterna läggs aldrig in i repot. De finns på tre ställen. Behöver du åtkomst till Azure eller GitHub kan du fråga någon i teamet. GitHub visar inte en hemlighet igen efter att den har sparats, så den som lade in den behöver spara värdet på annat håll
+
+### Lokalt
+
+Hemligheterna ligger i dina `.env`-filer. Kopiera `.env.example`, så räcker exempelvärdena för att köra allt lokalt. CMS:et är avstängt tills du lägger in nycklar från Contentful
+
+### Azure
+
+- `jwt-secret`, `postgres-url`, `mongodb-url` och `db-password` är hemligheter i Container Apps. `infra/azure/skapa-staging.sh` skapar värdena med `openssl rand`, och de skrivs aldrig till någon fil
+- Nyckeln till bildfunktionen visas bara en gång när `infra/azure/skapa-funktion.sh` skapar funktionen
+
+### GitHub
+
+Miljön `azure-staging` har variablerna `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_APP`, `AZURE_URL` och `AZURE_FUNCTION_APP`. Hemligheterna är `AZURE_RG` och `SEED_PASSWORD`
+
 ## Konfiguration och hemligheter (M6)
 
-Adresser och hemligheter läses när containern startar, inte när avbildningen byggs. Samma avbildning kan därför köras både i compose och i Azure. Det enda som bakas in vid bygget är `GIT_SHA`.
+Containern läser adresser och hemligheter när den startar, inte när avbildningen byggs. Samma avbildning kan därför köras både i compose och i Azure. Det enda som bakas in vid bygget är `GIT_SHA`.
 
-### Konfiguration utifrån
-
-nginx-mallen `client/nginx/default.conf.template` ligger i `/etc/nginx/templates/` i client-containern. Vid start byter nginx ut `${API_UPSTREAM}` mot värdet i miljön.
-
-- Compose: `API_UPSTREAM=api:4000`
-- Azure: `API_UPSTREAM=localhost:4000`, eftersom containrarna i appen delar localhost
-
-Mät själv med:
-
-```sh
-docker compose exec client cat /etc/nginx/conf.d/default.conf | grep proxy_pass
-```
-
-```text
-proxy_pass http://api:4000;
-proxy_pass http://api:4000;
-```
-
-Kommandot visar de renderade raderna ur nginx-konfigurationen i client-containern.
-
-### Hemligheten
-
-`JWT_SECRET` låg i `api/src/config.js` sedan första commiten. Vi har tagit bort den ur koden och bytt ut den. Det gamla värdet används inte längre någonstans.
-
-Det nya värdet finns lokalt i vår egen `.env`, som inte checkas in. `.env.example` visar vilka namn som behövs. I Azure skapar `infra/azure/skapa-staging.sh` värdet med `openssl rand` och sparar det som secret i Container Apps. Det skrivs aldrig i någon fil.
-
-Mät själv med:
-
-```sh
-git log --oneline -S "utpost-super-secret"
-```
-
-```text
-b22c6ed Steg 2 - Hemligheten ur koden och roterad
-6faf346 Steg 1 - Molnfärdig: konfiguration utifrån och sha i health
-e86dae3 Move API URL and secrets to env files
-4ef828f M0 slutförd
-4497d54 Initial commit
-```
-
-Kommandot visar de commits där hemligheten lades till eller togs bort.
-
-- `4497d54`: hemligheten läggs in i `config.js`
-- `4ef828f`: `docs/debt.md` citerar den
-- `e86dae3`: borttagen ur `config.js`
-- `6faf346`: borttagen ur `docs/debt.md`
-- `b22c6ed`: README visar början av värdet i sökkommandot ovan, men inte värdet i sin helhet
+Hur nginx fyller i `API_UPSTREAM` och beviset för det står i [hosting.md](docs/decisions/hosting.md#konfiguration-utifrån).
 
 ## I molnet (M6)
 
-Staging kör i Azure Container Apps som en app med fyra containrar: client (nginx), api, postgres och mongo. De delar localhost, och bara client nås utifrån.
+Stagingmiljön kör i Azure Container Apps som en app med fyra containrar: client (nginx), api, postgres och mongo. Dom delar localhost, och bara client nås utifrån.
 
-Appen stängs av helt mellan passen, när ingen använder den. Första anropet efter en paus startar den igen.
+Azure stänger av appen helt mellan passen, när ingen använder den. Första anropet efter en paus startar den igen.
 
-Databaserna har ingen volym och seedas om vid varje kallstart (`SEED_ON_START=1`).
+Databaserna har ingen volym och fylls med testdata på nytt vid varje kallstart (`SEED_ON_START=1`).
 
-Staging: <https://utpost-staging.yellowisland-a04de7fc.swedencentral.azurecontainerapps.io>
+Stagingmiljön: `https://utpost-staging.yellowisland-a04de7fc.swedencentral.azurecontainerapps.io`
 
 Varje merge till main byter avbildning i appen. Jobbet och flödet står i [pipeline.md](docs/pipeline.md), och valet av plattform i [hosting.md](docs/decisions/hosting.md).
 
@@ -396,40 +396,21 @@ git rev-parse main
 7c13c742eebd03f932490b3f209d10b4424e7014
 ```
 
-Kommandot visar vilken commit staging kör. `sha` ska vara lika med `git rev-parse main`.
+Kommandot visar vilken commit stagingmiljön kör. `sha` ska vara lika med `git rev-parse main`.
 
-Staging byter commit vid varje merge till main, så värdet ovan gäller commiten som kördes när vi skrev det. Kör kommandona igen för att se vad staging kör nu.
+Stagingmiljön byter commit vid varje merge till `main`, så värdet ovan gäller commiten som kördes när vi skrev det. Kör kommandona igen för att se vad staging kör nu.
 
-Så såg api-loggen ut vid första starten:
-
-```text
-boot: väntar på Postgres (1/30): connect ECONNREFUSED 127.0.0.1:5432
-boot: väntar på Postgres (2/30): connect ECONNREFUSED 127.0.0.1:5432
-boot: väntar på Postgres (3/30): connect ECONNREFUSED 127.0.0.1:5432
-boot: tom databas, seedar
-Seed klar: 12 användare, 40 guider, 200 turer, 5953 loggpunkter.
-Postgres: 200 turer, 5953 rader i tour_logs
-MongoDB:  200 dokument i tours (200 nya, 0 ersatta, 0 borttagna), 5953 mätpunkter
-Tid: 133 ms
-Verifierat: inget tappades på vägen.
-API lyssnar på http://localhost:4000
-```
-
-Loggen hämtas med `az containerapp logs show --container api --tail 30`. Postgres behövde några sekunder på sig, och api:et väntade in den.
-
-Loggen är från före omarbetningen av backenden. Raderna börjar nu med `prepare:` i stället för `boot:`.
+Loggen från första starten står i [hosting.md](docs/decisions/hosting.md#så-såg-första-starten-ut).
 
 ## Bildfunktionen i molnet (M7)
 
-Bildbehandlingen körs i en Azure Function (`utpost-vue-fn`, Flex Consumption). Den stängs av när ingen använder den, så första uppladdningen efter en paus är en kallstart.
+Bildbehandlingen körs i en Azure Function (`utpost-vue-fn`, Flex Consumption). Azure stänger av funktionen när den inte används, vilket innebär att den första uppladdningen efter en paus får en kallstart
 
-Funktionen skapas en gång av en människa, och publiceras därefter av jobbet Deploy to Azure Functions:
+En person skapar funktionen en gång. Därefter publicerar jobbet Deploy to Azure Functions nya versioner. Kommandot skapar funktionen, kopplar den till stagingmiljön och skriver ut adressen och nyckeln. Nyckeln visas bara vid det här tillfället:
 
 ```sh
 REPO=<ägare>/<repo> RG=<resursgrupp> ./infra/azure/skapa-funktion.sh
 ```
-
-*Skapar funktionen, kopplar den till staging och skriver ut adressen och nyckeln. Nyckeln visas bara här.*
 
 Pipelinen hittar funktionen via variabeln `AZURE_FUNCTION_APP` på miljön `azure-staging`:
 
@@ -438,6 +419,80 @@ gh variable set AZURE_FUNCTION_APP --env azure-staging --repo <ägare>/<repo> --
 ```
 
 Beslutet och mätningarna står i [serverless.md](docs/decisions/serverless.md), och jobbet i [pipeline.md](docs/pipeline.md).
+
+## Dokumentation
+
+Allt ligger i `docs/`.
+
+### Så fungerar det
+
+#### Pipeline
+
+[pipeline.md](docs/pipeline.md) beskriver jobben i CI och driftsättningen till Azure.
+
+#### Backend
+
+[backend.md](docs/backend.md) beskriver API:ets mappar, lager och regler för indata.
+
+#### Säkerhet
+
+[security.md](docs/security.md) går igenom hotbilden, OWASP och skanningen i pipelinen.
+
+#### Teststrategi
+
+[testing.md](docs/testing.md) är vår teststrategi.
+
+### Mätningar och AI
+
+#### Prestanda
+
+[performance.md](docs/performance.md) har mätningarna med Lighthouse.
+
+#### AI i pipelinen
+
+[ai-in-pipeline.md](docs/ai-in-pipeline.md) beskriver hur vi använder AI i granskningen.
+
+### Beslut om innehåll och data
+
+#### Databas
+
+[databas.md](docs/decisions/databas.md) förklarar valet av Postgres och MongoDB.
+
+#### API-stil
+
+[api-stil.md](docs/decisions/api-stil.md) förklarar valet mellan REST och GraphQL.
+
+#### CMS
+
+[cms.md](docs/decisions/cms.md) beskriver vad som bor i Contentful.
+
+#### Rendering
+
+[rendering.md](docs/decisions/rendering.md) anger var guider och turer renderas.
+
+### Beslut om drift
+
+#### Hosting
+
+[hosting.md](docs/decisions/hosting.md) förklarar var Utpost körs i molnet.
+
+#### Serverless
+
+[serverless.md](docs/decisions/serverless.md) beskriver bildfunktionen.
+
+### Läget vid `M12`
+
+#### Skulder
+
+[debt.md](docs/debt.md) listar skulderna vi ärvde och status för var och en.
+
+#### Kända brister
+
+[known-issues.md](docs/known-issues.md) listar kända brister och varför dom inte stoppar `v1.0`.
+
+#### Rapport
+
+[rapport.md](docs/rapport.md) är rapporten om arbetet.
 
 ## Kommandon
 
@@ -452,168 +507,25 @@ npm --prefix functions test
 npm run build
 ```
 
-Samma kontroller körs av CI på varje PR och vid push till main. Se [pipeline](docs/pipeline.md).
+CI kör samma kontroller på varje PR och vid push till `main`. Se [pipeline](docs/pipeline.md).
+
+### Var testerna ligger
+
+- Klientens tester ligger i `client/tests` och körs med `npm test`
+- API:ets tester ligger i `api/tests` och körs med `npm run test:api`. De kräver att databaserna är igång, fyllda med testdata och migrerade
+- Bildfunktionens tester ligger i `functions/src` och körs med `npm --prefix functions test`
+
+Regler för testerna finns i [teststrategin](docs/testing.md).
 
 ## Containeravbildningar i CI
 
-CI bygger en image för `api` och `client` när kontrollerna är gröna.
+CI bygger en containeravbildning för `api` och `client` när kontrollerna är gröna.
 
-- Vid en PR byggs containeravbildningarna bara (de publiceras inte)
-- Vid push till main publiceras de i GitHub Container Registry som `ghcr.io/<ägare>/<repo>-api` och `-client`
-- Varje containeravbildning får taggarna `latest` och `sha-` följt av commit-hash
-- Databaserna ingår inte (de körs separat)
-
-## Tester
-
-- Klientens tester ligger i `client/tests` och körs med `npm test`
-- API:ets tester ligger i `api/tests` och körs med `npm run test:api`. De kräver att databaserna är igång, seedade och migrerade
-- Bildfunktionens tester ligger i `functions/src` och körs med `npm --prefix functions test`
-- Alla tester ska vara gröna innan en PR mergas
-- Buggfixar ska ha ett test, om det går
-- Läs mer i [teststrategin](docs/testing.md)
-
-## Mätning före/efter (M5)
-
-Vi mäter den tyngsta GraphQL-frågan, `AllaTurer`. Den hämtar 50 turer med `user`, `guide`, `photos` och `logs`. Samma seedade databas används före och efter. Så mättes den i M4: [api-stil.md](docs/decisions/api-stil.md).
-
-### N+1 med DataLoader
-
-#### Före
-
-Mätt på `main`, innan DataLoader.
-
-- Databasfrågor: 190
-- Storlek: 66732 byte
-
-De 190 frågorna är:
-
-- 1 fråga för listan
-- 150 frågor för `user`, `photos` och `logs`, en per tur och relation
-- 39 frågor för `guide`, bara för turer som har en guide
-
-Antalet varierar något mellan seeding-omgångar. Ungefär var fjärde tur saknar guide.
-
-#### Efter
-
-- Databasfrågor: 5
-- Storlek: 66765 byte
-
-De 5 frågorna är 1 för listan och 1 per relation: `user`, `guide`, `photos` och `logs`. Storleken skiljer sig bara med `extensions` i svaret. Mätpunkterna läses nu ur MongoDB.
-
-Mät själv med:
-
-```sh
-curl -s localhost:3001/graphql -H "Content-Type: application/json" -d '{"query":"query AllaTurer { tours(limit: 50) { id user { displayName } guide { title } photos { id } logs { recordedAt } } }"}' | wc -c
-docker logs utpost-api | grep graphql
-```
-
-*Skickar frågan och skriver ut svarets storlek i byte. Visar sedan raden `graphql AllaTurer: N databasfrågor` ur API-loggen. Antalet står också i svaret, under `extensions.databasfragor`.*
-
-### Migreringen av turloggarna
-
-`npm run migrate:logs` flyttar mätpunkterna från `tour_logs` i Postgres till MongoDB. Varje tur blir ett dokument. I Docker heter kommandot `npm run docker:migrate-logs`.
-
-Skriptet räknar själv efteråt:
-
-- Antal dokument ska vara lika med antal turer
-- Antal mätpunkter ska vara lika med antal rader i `tour_logs`
-
-#### Första körningen
-
-Mot en tom samling.
-
-```text
-Postgres: 200 turer, 5943 rader i tour_logs
-MongoDB:  200 dokument i tours (200 nya, 0 ersatta, 0 borttagna), 5943 mätpunkter
-Tid: 76 ms
-Verifierat: inget tappades på vägen.
-```
-
-#### Andra körningen
-
-```text
-Postgres: 200 turer, 5943 rader i tour_logs
-MongoDB:  200 dokument i tours (0 nya, 200 ersatta, 0 borttagna), 5943 mätpunkter
-Tid: 50 ms
-Verifierat: inget tappades på vägen.
-```
-
-Andra gången skapas inget nytt.
-
-### Cachen i klienten
-
-Klienten använder urql med `cacheExchange`. Samma fråga med samma variabler besvaras ur minnet.
-
-- Hård omladdning av startsidan: 1 anrop (`Startsidan`)
-- Turer: 1 anrop (`Turlistan`)
-- Tillbaka till startsidan och fram till Turer igen: 0 nya anrop
-- Storlek på `Turlistan`: 6551 byte, mot 278 kB för `/api/tours` (se [databas.md](docs/decisions/databas.md))
-
-Mät själv med:
-
-```sh
-docker logs utpost-api | grep graphql | wc -l
-docker logs utpost-api | grep graphql | tail -n 4
-```
-
-*Räknar hur många GraphQL-frågor API:et har kört och visar de fyra sista. Kör kommandona före och efter att du går mellan vyerna med webbläsarens bakåt- och framåt-knappar. Antalet gick här från 28 till 29.*
-
-Observera att logotypen i `MainHeader.vue` är medvetet en vanlig länk (`<a href="/">`). Den laddar om sidan. En omladdning tömmer cachen. Använd därför bakåt- och framåt-knapparna när du mäter.
-
-### Vyer med genererade typer
-
-- `HomeView`: frågan `Startsidan`, testad i `client/tests/views/HomeView.test.ts`
-- `TourList` (i `TourListView`): frågan `Turlistan`, testad i `client/tests/components/TourList.test.ts`
-
-Frågorna skrivs i `graphql(...)`. Codegen skriver typerna ur schemat till `client/src/gql/`. Båda testerna mockar `@urql/vue`. Sista raderna ur `npm test` för klienten:
-
-```text
- Test Files  6 passed (6)
-      Tests  32 passed (32)
-   Start at  12:40:50
-   Duration  628ms (environment 65%, import 17%, tests 12%, transform 6%, worker 1%)
-```
-
-### Borttaget fält stoppar `npm run typecheck`
-
-`npm run typecheck` kör `codegen` först. Vi tog bort `lengthKm` ur `type Guide` i `api/src/graphql/schema.ts` på en branch. Kommandot stoppade:
-
-```text
-GraphQL Document Validation failed with 2 errors;
-    Error 0: Cannot query field "lengthKm" on type "Guide".
-      at client/src/views/HomeView.vue:10:4
-
-  Error 1: Cannot query field "lengthKm" on type "Guide".
-      at client/src/views/HomeView.vue:19:4
-One or more errors occurred, no files were generated.
-```
-
-Branchen slogs aldrig ihop med `main` och är borttagen.
-
-### Integrationstester
-
-Testerna i `api/` skickar riktiga GraphQL-frågor till API:et, som läser och skriver i Postgres och MongoDB. Klientens tester mockar `useQuery`, så de ser aldrig hur många databasfrågor en fråga kostar.
-
-Regressionstestet för N+1 heter "turlistan: 50 turer med vem som gick - för två databasfrågor, inte 51". Det kräver att turlistan kostar högst 2 databasfrågor.
-
-Ett regressionstest ska misslyckas utan rättningen och lyckas med den. Vi kopplade därför bort DataLoader i `Tour.user` (en fråga per tur, som i M4). Samma fråga kostade då 51 databasfrågor, och bara det testet misslyckades:
-
-```text
-AssertionError: expected 51 to be less than or equal to 2
-Tests  1 failed | 9 passed (10)
-```
-
-Mät själv med:
-
-```sh
-npm run test:api
-```
-
-*Kör testerna i `api/`. Databaserna måste vara igång. Kör `npm run seed` och `npm run migrate:logs` först.*
-
-## Deploy
-
-Varje merge till main deployar till staging i Azure och publicerar bildfunktionen. Se [I molnet (M6)](#i-molnet-m6), [Bildfunktionen i molnet (M7)](#bildfunktionen-i-molnet-m7) och [pipeline.md](docs/pipeline.md).
+- Vid en PR bygger CI bara containeravbildningarna (dom publiceras inte)
+- Vid push till `main` publiceras dom i GitHub Container Registry som `ghcr.io/<ägare>/<repo>-api` och `-client`
+- Varje containeravbildning får taggarna `latest` och `sha-` följt av commitens hashvärde
+- Databaserna ingår inte (dom körs separat)
+- Publicera aldrig avbildningar från din egen dator
 
 ## Branchstrategi
 
@@ -627,9 +539,9 @@ Vi kör "trunk-based" med följande motivering:
 
 ## Arbetsöverenskommelse
 
-- Pusha ofta, men inte så mycket kod
+- Skicka upp koden ofta, men lite i taget
 - Minst en som godkänner varje PR
-- Bra kod (no slop/städad kod)
+- Bra, städad kod
 - Kontakt sker på Discord
 - Alla behöver våga be om hjälp
 - Vi hjälps åt att motivera teamet och hör av oss till varandra

@@ -3,7 +3,7 @@ title: "Serverless"
 description: "Beslut om att flytta bildbehandlingen från API:et till en Azure Function, med uppmätta siffror, bortvalt alternativ och vad som låser oss till Azure. Del av M7-momentet."
 created: "2026-11-09"
 published_date: "-"
-last_modified_date: "2026-11-25"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
@@ -26,6 +26,10 @@ Funktionen stängs av helt mellan anropen, när ingen använder den. Första anr
 ## Uppdatering 25 november 2026
 
 Backenden är omarbetad, se [dokumentet om backenden](../backend.md). Uppladdningen ligger nu i `api/src/routes/photos/index.ts` och `api/src/services/photos.ts`, i stället för `api/src/routes/photos.ts`.
+
+## Uppdatering 14 december 2026
+
+Seeden skriver inte längre ut lösenordet. Raden `Testinloggning:` visar bara e-postadressen och turen. Lokalt är lösenordet `hemligt123`.
 
 ## Bakgrund
 
@@ -177,6 +181,16 @@ Bara filen som tar emot anropet och det som skapar och publicerar funktionen vet
 - Azure: funktionens nyckel, som secret i Container App
 
 Om vi flyttar skrivs `process-image.js` om till den nya leverantörens form. API:et får en ny adress och en ny nyckel, och skriptet och pipelinejobbet byts ut. `image.js` går att köra i vilken Node-miljö som helst.
+
+## Vad som hade fått oss att byta
+
+### Fler funktioner eller en annan leverantör
+
+Serverless Framework passar om vi har flera funktioner, eller vill byta leverantör utan att skriva om hur vi publicerar. Vi har en funktion och en leverantör. Blir det fler, och stödet för Azure underhålls igen, väger det tyngre.
+
+### Kallstarten börjar synas
+
+I våra mätningar syns ingen skillnad mellan kall och varm start, och bildbehandlingen tar c:a 19 s per bild i båda fallen. Visar nya mätningar att en kallstart lägger tydligt till tid, eller att Azure startar nya instanser oftare än idag, behöver vi en funktion som alltid har en instans igång.
 
 ## Konsekvenser
 

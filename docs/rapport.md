@@ -3,7 +3,7 @@ title: "Utpost: rapport"
 description: "Rapport om arbetet med Utpost vid taggen M12: skulderna vi ärvde, arkitekturen i dag, tre beslut, kända brister, kursmålen i repot och bidraget per person."
 created: "2026-12-11"
 published_date: "-"
-last_modified_date: "2026-12-11"
+last_modified_date: "2026-12-14"
 version: "1"
 ---
 
