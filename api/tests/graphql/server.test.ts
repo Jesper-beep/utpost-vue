@@ -35,9 +35,16 @@ const guideSchema = z.object({ guide: z.null() });
 const tourLogsSchema = z.object({
 	tour: z.object({ logs: z.array(z.object({ lat: z.number() })) }),
 });
+const anonymousLogsSchema = z.object({ tour: z.object({ logs: z.null() }) });
 const noticesSchema = z.object({
 	guides: z.array(z.object({ notices: z.array(z.unknown()) })),
 	notices: z.array(z.unknown()),
+});
+
+const memberToken = sign({
+	email: "medlem@utpost.se",
+	id: 2,
+	role: "member",
 });
 
 interface SendOptions {
@@ -119,7 +126,8 @@ describe("GraphQL-API:et mot riktig databas", () => {
 			.select({ total: count() })
 			.from(tourLogs)
 			.where(eq(tourLogs.tourId, 1));
-		const { data, errors, extensions } = await sendGraphql(`
+		const { data, errors, extensions } = await sendGraphql(
+			`
       query Tur {
         tour(id: 1) {
           logs {
@@ -128,10 +136,27 @@ describe("GraphQL-API:et mot riktig databas", () => {
           }
         }
       }
-    `);
+    `,
+			{ token: memberToken },
+		);
 		expect(errors).toBeUndefined();
 		expect(tourLogsSchema.parse(data).tour.logs).toHaveLength(row?.total ?? -1);
 		expect(extensions?.databasfragor).toBe(2);
+	});
+
+	it("Mätpunkterna är `null` när användaren inte är inloggad, och då görs inget anrop till MongoDB.", async () => {
+		const { data, errors, extensions } = await sendGraphql(`
+      query TurUtanInloggning {
+        tour(id: 1) {
+          logs {
+            lat
+          }
+        }
+      }
+    `);
+		expect(errors).toBeUndefined();
+		expect(anonymousLogsSchema.parse(data).tour.logs).toBeNull();
+		expect(extensions?.databasfragor).toBe(1);
 	});
 
 	// I testerna är CMS:et avstängt, eftersom pipelinen saknar nycklar. Listan är tom, men frågan ska fungera
@@ -148,11 +173,6 @@ describe("GraphQL-API:et mot riktig databas", () => {
 		const anonymous = await sendGraphql("{ notices(preview: true) { title } }");
 		expect(anonymous.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
 
-		const memberToken = sign({
-			email: "medlem@utpost.se",
-			id: 2,
-			role: "member",
-		});
 		const asMember = await sendGraphql("{ notices(preview: true) { title } }", {
 			token: memberToken,
 		});

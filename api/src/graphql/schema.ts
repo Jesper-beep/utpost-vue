@@ -74,7 +74,8 @@ export const typeDefs = /* GraphQL */ `
     user: User!
     guide: Guide
     photos: [Photo!]!
-    logs: [LogPoint!]!
+    "Mätpunkterna. null betyder att anropet saknar inloggning, medan en tom lista betyder att turen inte har några mätpunkter."
+    logs: [LogPoint!]
   }
 
   type Query {
