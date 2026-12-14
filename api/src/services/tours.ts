@@ -1,8 +1,7 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { config } from "../config/env.ts";
 import { db } from "../db/postgres.ts";
 import { photos } from "../db/schema/photos/index.ts";
-import { tourLogs } from "../db/schema/tour-logs/index.ts";
 import {
 	TOUR_GUIDE_FOREIGN_KEY,
 	type TourRow,
@@ -12,39 +11,14 @@ import { getForeignKeyViolationConstraint } from "../lib/database-errors.ts";
 import { removePhoto } from "../lib/photos.ts";
 import type { CreateTourInput } from "../schemas/tours.ts";
 import type { TokenUser } from "../types/authentication.ts";
-import type {
-	CreateTourResult,
-	DeleteTourResult,
-	TourDetail,
-} from "../types/tours.ts";
+import type { CreateTourResult, DeleteTourResult } from "../types/tours.ts";
 
-const LATEST_TOUR_COUNT = 5;
-
-export const listLatestTours = (
-	limit: number = LATEST_TOUR_COUNT,
-): Promise<TourRow[]> => {
+export const listLatestTours = (limit: number): Promise<TourRow[]> => {
 	return db.select().from(tours).orderBy(desc(tours.startedAt)).limit(limit);
 };
 
 export const findTour = async (identifier: number): Promise<TourRow | null> => {
 	const [tour] = await db.select().from(tours).where(eq(tours.id, identifier));
-	if (tour === undefined) {
-		return null;
-	} else {
-		return tour;
-	}
-};
-
-export const findTourDetail = async (
-	identifier: number,
-): Promise<TourDetail | null> => {
-	const tour = await db.query.tours.findFirst({
-		where: eq(tours.id, identifier),
-		with: {
-			logs: { orderBy: asc(tourLogs.recordedAt) },
-			photos: true,
-		},
-	});
 	if (tour === undefined) {
 		return null;
 	} else {

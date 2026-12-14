@@ -71,17 +71,17 @@ describe("A01 Broken Access Control - vem får se vems uppgifter?", () => {
 		const response = await callApi("/api/tours");
 		expect(response.status).toBe(404);
 	});
+
+	it.each(["/api/tours/latest", "/api/tours/1"])(
+		"`GET %s` finns inte, vilket innebär att mätpunkterna inte kan hämtas utan inloggning.",
+		async (path) => {
+			const response = await callApi(path);
+			expect(response.status).toBe(404);
+		},
+	);
 });
 
 describe("Validering av indata - A10 Mishandling of Exceptional Conditions", () => {
-	it("ett id som inte är ett tal ger 400, inte ett ohanterat fel", async () => {
-		const response = await callApi("/api/tours/abc");
-		expect(response.status).toBe(400);
-		expect(await readJson(response, errorSchema)).toEqual({
-			error: "ogiltigt id",
-		});
-	});
-
 	it.each([null, "", true, "100"])(
 		"en tur med distanceM %j ger 400",
 		async (distanceM) => {

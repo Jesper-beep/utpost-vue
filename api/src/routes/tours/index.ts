@@ -5,32 +5,9 @@ import {
 } from "../../middleware/authentication.ts";
 import { idSchema } from "../../schemas/common.ts";
 import { createTourSchema } from "../../schemas/tours.ts";
-import {
-	createTour,
-	deleteTour,
-	findTourDetail,
-	listLatestTours,
-} from "../../services/tours.ts";
+import { createTour, deleteTour } from "../../services/tours.ts";
 
 export const toursRouter = Router();
-
-toursRouter.get("/latest", async (_request, response) => {
-	response.json(await listLatestTours());
-});
-
-toursRouter.get("/:id", async (request, response) => {
-	const parsedId = idSchema.safeParse(request.params["id"]);
-	if (!parsedId.success) {
-		response.status(400).json({ error: "ogiltigt id" });
-		return;
-	}
-	const tour = await findTourDetail(parsedId.data);
-	if (tour === null) {
-		response.status(404).json({ error: "hittades inte" });
-		return;
-	}
-	response.json(tour);
-});
 
 toursRouter.post("/", requireUser, async (request, response) => {
 	const input = createTourSchema.parse(request.body);
