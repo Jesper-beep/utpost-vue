@@ -2,9 +2,9 @@
 title: "AI i pipelinen"
 description: "Hur vi använder AI i vår utvecklingsprocess - från granskning av pull requests till vilka regler vi sätter upp och hur vi utvärderar resultatet."
 created: "2026-12-07"
-published_date: "-"
-last_modified_date: "2026-12-08"
-version: "1"
+published_date: "2026-12-07"
+last_modified_date: "2026-12-15"
+version: "2"
 ---
 
 ## Storlek och kostnad
@@ -212,9 +212,9 @@ Vårt projekt har ett antal regler. Dom specifika testreglerna finns som prompt 
 
 ## Den genererade komponenten
 
-Vi valde att bygga om och vidareutveckla "notiskomponenten". Notiserna visas en i taget och byts automatiskt var åttonde sekund. Användaren kan pausa bytet och stänga notiser.
+Vi valde att bygga om och vidareutveckla "notiskomponenten". Notiserna visades en i taget och byttes automatiskt var åttonde sekund. Användaren kunde pausa bytet och stänga notiser. Hur komponenten ser ut nu står under [Uppdatering 15 december 2026](#uppdatering-15-december-2026).
 
-Komponenten har olika färger och ikoner beroende på typ av notis.
+Komponenten hade olika färger och ikoner beroende på typ av notis.
 
 ### Prompten
 
@@ -525,6 +525,14 @@ Modellens orörda kod är commiten `7de5f1b`.
 ## Ändringarna
 
 Vi har gått igenom ändringarna utifrån de fem frågorna: data, form, tillstånd, säkerhet och tangentbordsnavigering. Här beskriver vi vad vi ändrade, varför vi gjorde det och vad vi lärde oss på vägen.
+
+### Uppdatering 15 december 2026
+
+Avsnitten nedan beskriver notisfältet som det var efter PR 82. I PR 86 gjorde vi om det.
+
+- Notiserna ligger nu under varandra. Fältet byter inte notis automatiskt, och knappen för att pausa är borttagen
+- Kryssrutan "Visa utkast för notiser" flyttade från startsidan till `NoticeBarLoader`, så redaktörer ser den på alla sidor
+- `NoticeList` visar bara notiserna för en guide, på guidesidan. Startsidan visar inga notiser utöver notisfältet
 
 ### Vi använder appens egna typer, text och länkar
 

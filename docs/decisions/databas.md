@@ -3,8 +3,8 @@ title: "Databas"
 description: "Beslut om databas för turer, med uppmätta siffror (storlek på /api/tours-svaret, antal rader i tour_logs och största turen). Del av M3-momentet. Uppdaterad i M5 med migreringen av turloggarna."
 created: "2026-10-12"
 published_date: "2026-10-12"
-last_modified_date: "2026-12-14"
-version: 4
+last_modified_date: "2026-12-15"
+version: "4"
 ---
 
 ## Beslut
@@ -114,7 +114,7 @@ Tabellen `tour_logs` tar 576 kB på disk, inklusive index, för 5857 rader. Det 
 - Största turen: 39 punkter, ett dokument på 3,4 kB
 - Frågor för en lista på `/turer`: upp till 201
 
-Siffrorna kommer från seedad data. En riktig tur har ungefär 300 punkter, enligt kommentaren i `schema.js`.
+Siffrorna kommer från seedad data. En riktig tur har ungefär 300 punkter, enligt kommentaren i `api/src/db/schema/tour-logs/index.ts`.
 
 ### Postgres saknar index på `tour_id`
 
@@ -191,7 +191,7 @@ Då slipper klienten gå igenom alla punkter varje gång.
 
 Vi låter en tur ha upp till 5 000 punkter inbäddade. Det blir ungefär 0,45 MB (c:a 90 byte per punkt).
 
-Vad är en realistisk tur? En riktig tur har ungefär 300 punkter, enligt kommentaren i `schema.js`. Sparar vi en punkt var 10:e sekund blir en heldag på 10 timmar ungefär 3 600 punkter, alltså c:a 0,3 MB. Det är en lång tur, och 5 000 punkter ger lite marginal över den. Hur ofta en punkt sparas vet vi inte än, så det är en uppskattning.
+Vad är en realistisk tur? En riktig tur har ungefär 300 punkter, enligt kommentaren i `api/src/db/schema/tour-logs/index.ts`. Sparar vi en punkt var 10:e sekund blir en heldag på 10 timmar ungefär 3 600 punkter, alltså c:a 0,3 MB. Det är en lång tur, och 5 000 punkter ger lite marginal över den. Hur ofta en punkt sparas vet vi inte än, så det är en uppskattning.
 
 MongoDB har en egen gräns på 16 MB per dokument, vilket är ungefär 180 000 punkter. Den behöver vi inte tänka på.
 
@@ -475,7 +475,7 @@ För samma 200 turer sparar MongoDB ungefär 16 % utrymme.
 
 #### Att ha i åtanke
 
-- Siffrorna kommer från seedad data med 20 till 39 punkter per tur. En riktig tur har ungefär 300 punkter, enligt kommentaren i `schema.js`
+- Siffrorna kommer från seedad data med 20 till 39 punkter per tur. En riktig tur har ungefär 300 punkter, enligt kommentaren i `api/src/db/schema/tour-logs/index.ts`
 - Bilder (`photos`) ingår inte, varken i Postgres eller i MongoDB
 - `/api/tours` hämtar bara de 50 senaste turerna (`limit 50`)
 - Skillnaden på 16 % är liten. Den största vinsten är färre uppslag

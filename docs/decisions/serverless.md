@@ -2,9 +2,9 @@
 title: "Serverless"
 description: "Beslut om att flytta bildbehandlingen från API:et till en Azure Function, med uppmätta siffror, bortvalt alternativ och vad som låser oss till Azure. Del av M7-momentet."
 created: "2026-11-09"
-published_date: "-"
-last_modified_date: "2026-12-14"
-version: "1"
+published_date: "2026-11-09"
+last_modified_date: "2026-12-15"
+version: "3"
 ---
 
 ## Beslut
@@ -158,7 +158,7 @@ Bara filen som tar emot anropet och det som skapar och publicerar funktionen vet
 - `functions/src/process-image.js` (registrerar utlösaren med `@azure/functions`)
 - `functions/host.json`
 - `infra/azure/skapa-funktion.sh`
-- Jobbet Deploy to Azure Functions i `.github/workflows/ci.yml` (`azure/login` och `Azure/functions-action`)
+- Jobbet Deploy till Azure Functions i `.github/workflows/ci.yml` (`azure/login` och `Azure/functions-action`)
 
 ### Filer som är likadana i alla moln
 
@@ -185,11 +185,15 @@ Om vi flyttar skrivs `process-image.js` om till den nya leverantörens form. API
 
 ### Fler funktioner eller en annan leverantör
 
-Serverless Framework passar om vi har flera funktioner, eller vill byta leverantör utan att skriva om hur vi publicerar. Vi har en funktion och en leverantör. Blir det fler, och stödet för Azure underhålls igen, väger det tyngre.
+Serverless Framework passar om vi har flera funktioner, eller vill byta leverantör utan att skriva om hur vi publicerar. Vi har en funktion och en leverantör. Får vi en andra funktion eller en andra leverantör, och stödet för Azure underhålls igen, byter vi till Serverless Framework.
 
-### Kallstarten börjar synas
+### Utpost växer
 
-I våra mätningar syns ingen skillnad mellan kall och varm start, och bildbehandlingen tar c:a 19 s per bild i båda fallen. Visar nya mätningar att en kallstart lägger tydligt till tid, eller att Azure startar nya instanser oftare än idag, behöver vi en funktion som alltid har en instans igång.
+I våra mätningar syns ingen skillnad mellan kall och varm start, och bildbehandlingen tar c:a 19 s per bild i båda fallen. Växer Utpost och fler laddar upp bilder, väljer vi till slut en plattform som inte stängs av mellan anropen.
+
+### Bilderna blir viktigare
+
+Blir bilderna en större del av Utpost, till exempel med en bildkarusell på tursidan eller bilder till guiderna, behöver vi permanent lagring som Blob Storage. Då räcker det inte att spara bilderna på API:ets disk.
 
 ## Konsekvenser
 
@@ -197,11 +201,11 @@ I våra mätningar syns ingen skillnad mellan kall och varm start, och bildbehan
 - Bildbehandlingen tar c:a 19 s per bild i Azure. API:et väntar på den, så uppladdningen i webbläsaren tar lika lång tid
 - Kostnaden i staging har vi inte kunnat läsa av. Funktionen har inga instanser som alltid är igång, så den kostar bara när den körs
 - Nyckeln visas bara när funktionen skapas. Den ligger som secret i Container App och får inte läggas i någon fil i repot
-- Vi har två jobb som publicerar till Azure: Deploy to Azure staging för api och client, och Deploy to Azure Functions för funktionen
+- Vi har två jobb som publicerar till Azure: Deploy till Azure staging för api och client, och Deploy till Azure Functions för funktionen
 - Ingen av dem är en obligatorisk statuscheck. Om något av dem blir rött är `main` ändå korrekt, men Azure har inte uppdaterats
 - Röktestet i pipelinen skickar data som inte är en bild och väntar på 400. Det visar att koden kör och att nyckeln fungerar. Att en riktig bild går att behandla prövas med en uppladdning efter merge
 - API:et väntar på funktionen i högst 60 sekunder. Om funktionen inte går att nå får användaren 502, och om den avvisar bilden får användaren 400
 - Funktionen svarar med varianterna som base64, vilket gör svaret c:a en tredjedel större än bilderna
 - Bilderna sparas fortfarande på API:ets disk. Staging har ingen volym, så de försvinner när appen startas om
 - Permanent lagring hade inneburit Blob Storage och Event Grid, och det blev för mycket för M7. Så det valde vi bort
-- Lokalt kräver uppladdningen att den lokala ersättningen körs, med `node scripts/lokal-funktion.mjs`
+- Lokalt kräver uppladdningen att funktionen körs, med `func` eller den lokala ersättningen `node scripts/lokal-funktion.mjs`

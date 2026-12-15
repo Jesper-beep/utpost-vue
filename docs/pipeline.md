@@ -3,8 +3,8 @@ title: "Pipeline"
 description: "Så går kod från pull request till staging: jobben i CI, vad varje steg fångar, deployen till Azure och reglerna på main."
 created: "2026-09-29"
 published_date: "-"
-last_modified_date: "2026-12-14"
-version: "1"
+last_modified_date: "2026-12-15"
+version: "4"
 ---
 
 ## Flöde
@@ -19,11 +19,17 @@ flowchart LR
   F --> PR
   G -->|ja| M[merge till main]
   G -->|nej| F
-  M --> D[Deploy to Azure staging: byt avbildning till commitens sha, vänta på /api/health, röktesta]
+  M --> D[Deploy till Azure staging: byt avbildning till commitens sha, vänta på /api/health, röktesta]
   D --> ST[staging kör den mergade committen]
-  M --> DF[Deploy to Azure Functions: bygg funktionen, publicera, röktesta]
+  M --> DF[Deploy till Azure Functions: bygg funktionen, publicera, röktesta]
   DF --> FN[bildfunktionen kör den mergade committen]
 ```
+
+## Uppdatering 15 december 2026
+
+- CI har sju jobb. Det sjunde, Prestanda, mäter appen med Lighthouse CI (`npm run performance`) och hindrar varken bygget av avbildningarna eller driftsättningen, se [performance.md](performance.md)
+- Integrationstester startar Postgres och MongoDB med `docker compose up -d --wait postgres mongo`, inte som `services`
+- Stegen under [Steg och tider](#steg-och-tider) saknar `npm run test:scripts` och bildfunktionens installation och tester. `npm run lint:spelling` kontrollerar även .ts och .vue, och `npm run test:client` kör 19 testfiler
 
 ## Jobb
 
@@ -33,8 +39,8 @@ CI har sex jobb i `.github/workflows/ci.yml`.
 - Säkerhet: kör `npm audit`, Trivy och ZAP mot repot, avbildningarna och webbplatsen medan den kör. Körs på ubuntu, se [säkerhetsdokumentet](security.md#skanning-i-pipelinen)
 - Integrationstester: kör API:ets integrationstester mot riktiga databaser. Körs på ubuntu
 - Docker-avbildningar: bygger avbildningarna för api och client. Körs på ubuntu och väntar på SlopChecker2000
-- Deploy to Azure staging: byter avbildning på api och client i Azure Container Apps. Körs på ubuntu, bara vid push till main, och väntar på Docker-avbildningar och Integrationstester
-- Deploy to Azure Functions: bygger och publicerar bildfunktionen i Azure Functions. Körs på ubuntu, bara vid push till main, och väntar på SlopChecker2000
+- Deploy till Azure staging: byter avbildning på api och client i Azure Container Apps. Körs på ubuntu, bara vid push till main, och väntar på Docker-avbildningar och Integrationstester
+- Deploy till Azure Functions: bygger och publicerar bildfunktionen i Azure Functions. Körs på ubuntu, bara vid push till main, och väntar på SlopChecker2000
 
 Säkerhet och Integrationstester är oberoende av SlopChecker2000, så de tre körs samtidigt.
 
@@ -160,12 +166,12 @@ Det ändrar två ställen ovan:
 
 ## Deploy av funktionen
 
-Jobbet publicerar bildfunktionen i `functions/` till Azure Functions. Det är ett eget jobb, eftersom funktionen publiceras som kod. Deploy to Azure staging byter avbildningar.
+Jobbet publicerar bildfunktionen i `functions/` till Azure Functions. Det är ett eget jobb, eftersom funktionen publiceras som kod. Deploy till Azure staging byter avbildningar.
 
 Fångar fel som bara syns när koden kör i Azure, till exempel att `sharp` saknar binärerna för Linux.
 
 - Bygger funktionen med `esbuild` och installerar bara de beroenden som körs i Azure (`npm ci --omit=dev`), på ubuntu
-- Loggar in i Azure med samma OIDC-identitet som Deploy to Azure staging
+- Loggar in i Azure med samma OIDC-identitet som Deploy till Azure staging
 - Publicerar paketet med `Azure/functions-action`. Funktionens namn ligger i variabeln `AZURE_FUNCTION_APP` på miljön `azure-staging`
 - Röktestar funktionen med data som inte är en bild. Svaret ska vara 400. Då vet vi att koden kör och att nyckeln fungerar. Nyckeln hämtas med `az` i jobbet och maskeras i loggen
 
@@ -196,7 +202,7 @@ docker image ls utpost-client
 - PR krävs, minst en godkännare och "gröna checks" från alla tre operativsystemen och från Integrationstester
 - Branchen måste vara uppdaterad mot main innan merge
 - Reglerna gäller även admins
-- Deploy to Azure staging och Deploy to Azure Functions är inte status checks. De körs efter merge, på main, och hoppas över på en PR. Blir en av dem röd är main ändå korrekt, men staging eller funktionen uppdaterades inte
+- Deploy till Azure staging och Deploy till Azure Functions är inte status checks. De körs efter merge, på main, och hoppas över på en PR. Blir en av dem röd är main ändå korrekt, men staging eller funktionen uppdaterades inte
 
 ## Kommandon
 

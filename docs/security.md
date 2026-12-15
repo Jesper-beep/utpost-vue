@@ -2,9 +2,9 @@
 title: "Säkerhet"
 description: "Så skyddar vi Utpost efter M8: hotbilden, autentiseringen, OWASP Top 10 (2025) risk för risk, säkerhetshålen vi fixade och testade, valideringen, headers, skanningen i pipelinen samt kända brister."
 created: "2026-11-16"
-published_date: "-"
-last_modified_date: "2026-12-14"
-version: "1"
+published_date: "2026-11-13"
+last_modified_date: "2026-12-15"
+version: "5"
 ---
 
 Efter M8 kontrollerar API:et i Utpost vem du är och vad du skickar in. Här går vi igenom säkerheten risk för risk enligt [OWASP Top 10](https://top10.owasp.org/2025/) från 2025.
@@ -21,6 +21,13 @@ Backenden är omarbetad, se [dokumentet om backenden](backend.md). Texten nedan 
 - Inloggning och registrering har en gräns på tio försök per 15 minuter och IP-adress, se [hastighetsbegränsning](backend.md#hastighetsbegränsning-på-inloggning-och-registrering). Det lagar fyndet under [A06](#a06-insecure-design) och den del av bristen under [Inloggning och token](#inloggning-och-token) som gäller antalet försök. Gränsen är avstängd i utvecklings- och testmiljön, och kontona spärras fortfarande inte
 - Express 5 skickar fel från asynkrona handlers vidare till felhanteraren i `middleware/error-handler.ts`, så `wrap` under [A10](#a10-mishandling-of-exceptional-conditions) behövs inte längre
 - Lösenordet ska ha 16 till 64 tecken (Unicode-kodpunkter) i stället för minst åtta, och normaliseras med NFKC. Vid inloggning kontrolleras bara att det har 1 till 64 tecken
+
+## Uppdatering 15 december 2026
+
+- Alla steg i `ci.yml` är nu låsta till en commit, så fyndet om versionstaggar under [A08](#a08-software-or-data-integrity-failures) gäller inte längre
+- nginx skickar inte längre `Cache-Control: no-cache, no-store` med alla svar. Varje typ av svar har egna regler, se [performance.md](performance.md#page-prevented-backforward-cache-restoration)
+- Mätpunkterna kräver inloggning sedan PR 85. Turer, anteckningar och bilder går fortfarande att läsa utan inloggning, se [known-issues.md](known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning)
+- Testkontona i stagingmiljön får lösenordet från `SEED_PASSWORD`, inte "hemligt123"
 
 ## Hotbilden
 

@@ -2,7 +2,7 @@
 title: "CMS"
 description: "Beslut om vilket innehåll som bor i Contentful, vad som ligger kvar i databasen och vilka alternativ vi valde bort. Del av M9-momentet."
 created: "2026-11-24"
-published_date: "-"
+published_date: "2026-11-24"
 last_modified_date: "2026-12-15"
 version: "1"
 ---
@@ -38,7 +38,7 @@ En slug är den del av adressen som namnger en guide, till exempel `norra-leden-
 - `rubrik`: guidens namn. Det finns bara så att redaktören ser vilken guide posten gäller, och appen läser det inte
 - `text`: formaterad text med rubriker (nivå 2 och 3), listor, fet, kursiv och länkar
 
-Titel, region, svårighetsgrad, längd, bild och `published` stannar i Postgres. Appen söker, sorterar och kopplar turer på dem, så de måste finnas som data i databasen.
+Titel, region, svårighetsgrad, längd, bild och `published` stannar i Postgres. Appen söker, sorterar och kopplar turer på dem, så de måste finnas som data i databasen. Kolumnen `body_html` finns också kvar, och `PUT /api/guides/:id` skriver fortfarande till den, men ingen sida visar den.
 
 ## CMS:er vi tittade på
 
@@ -104,7 +104,7 @@ Vi kunde ha byggt ett enkelt CMS själva.
 
 ### Inget CMS
 
-Utpost är en ganska liten webbplats med mest redaktionellt innehåll, så appen hade kunnat klara sig utan CMS. Användarna laddar redan upp sina egna turer och foton. Redaktörer och administratörer hade kunnat få fler behörigheter eller egna sidor i appen.
+Utpost är en ganska liten webbplats med mest redaktionellt innehåll, så appen hade kunnat klara sig utan CMS. Användarna laddar redan upp egna foton till sina turer. Redaktörer och administratörer hade kunnat få fler behörigheter eller egna sidor i appen.
 
 Vi valde bort det eftersom vi inte hade tid att bygga de sidorna.
 
@@ -114,20 +114,24 @@ Vi använder Contentful bara för att kursens uppgift krävde det. Enligt oss ä
 
 ## Vad som hade fått oss att byta
 
-### Taket
+### Mer tid för en egen lösning
 
-En hämtning i minuten per innehållstyp ger ungefär 86 000 anrop i månaden (en uppskattning), före förhandsgranskningar och webhooks. Nås gränsen på 100 000 pausas läsningen till nästa månad. Siffrorna står på [Contentfuls prissida](https://www.contentful.com/pricing/) och under [Usage limits](https://www.contentful.com/help/admin/usage/usage-limit/).
+Med mer tid hade vi kunnat bygga en egen lösning, till exempel en adminpanel/dashboard där redaktionen sköter delar av webbplatsen själv. Det hade tagit längre tid, men det hade också varit en rolig övning.
 
-### Villkoren
+### Ett enklare CMS
 
-Enligt [Usage limits](https://www.contentful.com/help/admin/usage/usage-limit/) får gratisnivån bara användas för att testa och lära sig om Contentful, inte för kommersiellt bruk. Contentful kan också ändra villkoren.
+[Ghost](https://ghost.org/) verkar intressant och enkelt att använda, och det hade nog redaktörerna uppskattat. Ett CMS som vi kör på en egen server, som [Strapi](https://strapi.io/), hade också passat.
+
+### Det vi hade valt nu
+
+Oavsett lösning behöver vi arbeta nära teamet för att hitta något enkelt. Just nu hade vi hellre byggt vidare på Utpost, så att användarna kan skapa turer och guider själva, direkt i appen.
 
 ## Konsekvenser
 
 ### När Contentful inte svarar
 
 - Guidesidan visar titel, region, svårighetsgrad och längd, och i stället för texten står "Guidens text går inte att visa just nu"
-- Startsidan visas utan notiser och utan utdrag på guidekorten
+- Notisfältet visas inte, och guidekorten på startsidan saknar utdrag
 - API-loggen får en rad som börjar med `cms: kunde inte hämta`
 - Har API:et hämtat innehåll tidigare visar det gamla innehållet i stället för ingenting
 

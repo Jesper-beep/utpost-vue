@@ -3,8 +3,8 @@ title: "Teststrategi"
 description: "Teststrategi för Team 6 i kursen Avancerad frontend-utveckling. Del av M2-momentet. Uppdaterad i M5 med integrationstester för API:et och i M7 med tester för bilduppladdningen."
 created: "2026-10-06"
 published_date: "2026-10-06"
-last_modified_date: "2026-12-14"
-version: 4
+last_modified_date: "2026-12-15"
+version: "5"
 ---
 
 Utöver rena "funktionstester" som kontrollerar komponenter, datahämtningar (fetch) och liknande, vill vi även testa sådant som vi tror att många missar, exempelvis: har varje sida en titel och är den unik? Hygienfaktorer med andra ord.
@@ -25,6 +25,40 @@ Backenden är omarbetad, se [dokumentet om backenden](backend.md). Resten av det
 - Mätpunkterna är `null` utan inloggning. GraphQL-testet i `server.test.ts` skickar därför med en token när det hämtar dem
 - `GET /api/tours`, `GET /api/tours/latest` och `GET /api/tours/:id` har tagits bort. Tester som tidigare anropade dessa rutter kontrollerar nu att de svarar med HTTP-statuskod 404
 - Avsnitten [Vyer med genererade typer](#vyer-med-genererade-typer) och [Typkontrollen fångar ett borttaget fält](#typkontrollen-fångar-ett-borttaget-fält) tillhör M5 och har flyttats från README
+
+## Uppdatering 15 december 2026
+
+Listan under [Nuvarande tester](#nuvarande-tester) är inte komplett och saknar flera av de tester som finns i dag. Dessutom innehåller avsnittet [Så testar du](#så-testar-du) felaktig information om hur `npm test` fungerar.
+
+### Köra testerna
+
+- `npm test` kör både klientens och API:ets tester, så databaserna måste vara igång. Vill du bara köra klientens tester använder du `npm run test:client`
+- Skriptens tester ligger i `scripts/ai-checks/tests` och körs med `npm run test:scripts`
+
+### Tester för inloggat läge
+
+Avsnittet [Säkerhet](#säkerhet) säger att GraphQL saknar tester för inloggat läge. Det stämmer inte längre. Utöver mätpunkterna kontrollerar `server.test.ts` att `notices(preview: true)` nekas utan inloggning och för en medlem.
+
+### Tester som saknas i listan
+
+Testfilerna nedan finns, men står inte under Nuvarande tester.
+
+#### Klienten
+
+- `components/`: `MainHeader`, `MainNav`, `NoticeBarLoader`, `NoticeList`, `ProfileArticle` och `RichText`
+- `lib/redirect.test.ts`
+- `views/`: `ProfileView` och `RegisterView`
+- `client/src/views/LoginView.test.ts`, som ligger bredvid vyn
+
+#### API:et
+
+- `tests/app.test.ts` och `tests/cms/contentful.test.js`
+- `tests/graphql/depth-limit.test.ts`, `tests/middleware/cache-control.test.ts` och `tests/middleware/rate-limit.test.ts`
+- `tests/routes/`: `cms`, `guides`, `login`, `signup` och `tours`, med en `index.test.ts` var
+
+#### Skripten
+
+- `scripts/ai-checks/tests/`: `ai-review`, `ai-test` och fyra tester under `lib/`
 
 ## Så testar du
 

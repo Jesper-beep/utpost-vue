@@ -2,7 +2,7 @@
 title: "Performance"
 description: "Webbprestanda och mätbar webbkvalitet för Utpost (även kallat prestandabudget): hur användarna upplever webbplatsen på små och stora skärmar, och hur webbplatsen presterar innan och efter punktinsatser för prestandahöjning. Innehåller mätningar från Lighthouse, gjorda med Lighthouse CI."
 created: "2026-11-30"
-published_date: "-"
+published_date: "2026-11-30"
 last_modified_date: "2026-12-01"
 version: "1"
 ---

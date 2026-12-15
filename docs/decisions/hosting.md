@@ -2,7 +2,7 @@
 title: "Hosting"
 description: "Beslut om var Utpost körs i molnet, med bortvalda alternativ, vad vi faktiskt hyr och vad som låser oss till Azure. Del av M6-momentet."
 created: "2026-11-03"
-published_date: "-"
+published_date: "2026-11-03"
 last_modified_date: "2026-12-15"
 version: "3"
 ---
@@ -76,7 +76,7 @@ De fyra containrarna begär 1,75 vCPU och 3,5 GiB tillsammans, se [staging.yaml]
 
 Hela klassen delar prenumerationen, och därmed gratiskvoten.
 
-Förbrukning hittills: appen har varit vaken c:a en timme, från att vi skapade den och testade.
+Förbrukning i M6: appen hade varit vaken c:a en timme, från att vi skapade den och testade.
 
 Gratiskvoten är 180 000 vCPU-sekunder per månad. Med 1,75 vCPU räcker den till c:a 28,6 vakna timmar för hela klassen tillsammans.
 
@@ -174,13 +174,12 @@ Staging räcker för att testa en deploy. Produktion kräver mer.
 
 ## Inlåsning
 
-Ingenting i avbildningarna vet att de kör i Azure. Fyra filer och några värden skulle behöva ändras om vi flyttade. Bildfunktionen har sin egen lista i [serverless.md](serverless.md).
+Ingenting i avbildningarna vet att de kör i Azure. Fem filer och några värden skulle behöva ändras om vi flyttade. Bildfunktionen har sin egen lista i [serverless.md](serverless.md).
 
 ### Filer som bara finns för Azure
 
 - `infra/azure/staging.yaml`
-- `infra/azure/skapa-staging.sh`
-- `infra/azure/identitet.sh`
+- Skripten `skapa-staging.sh`, `identitet.sh` och `cms-till-staging.sh` i `infra/azure/`
 - Jobbet Deploy i `.github/workflows/ci.yml` (`azure/login` och `az containerapp update`)
 
 ### Filer som är likadana i alla moln
@@ -192,37 +191,53 @@ Ingenting i avbildningarna vet att de kör i Azure. Fyra filer och några värde
 
 ### Värden som skiljer mellan compose och Azure
 
-#### `API_UPSTREAM`
+#### Adresser och nätverk
+
+##### `API_UPSTREAM`
 
 - Compose: `api:4000`
 - Azure: `localhost:4000`, eftersom sidecars delar localhost
 
-#### `POSTGRES_URL`
+##### `POSTGRES_URL`
 
 - Compose: `postgres:5432`, med lösenord ur `.env`
 - Azure: `localhost:5432`, med lösenord som secret
 
-#### `MONGODB_URL`
+##### `MONGODB_URL`
 
 - Compose: `mongo:27017`, med lösenord ur `.env`
 - Azure: `localhost:27017`, med lösenord som secret
 
-#### `JWT_SECRET`
+##### `TRUST_PROXY_HOPS`
+
+- Compose: `1`, eftersom bara nginx ligger framför API:et
+- Azure: inte satt, så API:et använder standardvärdet `2`
+
+#### Hemligheter
+
+##### `JWT_SECRET`
 
 - Compose: värdet ur `.env`
 - Azure: secret i appen, skapad av `skapa-staging.sh`
 
-#### `SEED_ON_START`
+##### `CONTENTFUL_DELIVERY_TOKEN`, `CONTENTFUL_PREVIEW_TOKEN` och `CMS_WEBHOOK_SECRET`
+
+- Compose: värdena ur `.env`, tomma som standard
+- Azure: secrets i appen, som `cms-till-staging.sh` lägger in. Skriptet läser nycklarna ur `.env` och slumpar `CMS_WEBHOOK_SECRET` om den saknas där
+
+#### Testdata och filer
+
+##### `SEED_ON_START`
 
 - Compose: `1`
 - Azure: `1`
 
-#### `SEED_PASSWORD`
+##### `SEED_PASSWORD`
 
 - Compose: inte satt, så testkontona får standardvärdet `hemligt123`
 - Azure: pipelinen sätter den vid varje merge, ur GitHub-hemligheten `SEED_PASSWORD`, som en vanlig miljövariabel på `api`
 
-#### `UPLOAD_DIR`
+##### `UPLOAD_DIR`
 
 - Compose: `/data/uploads`, på en volym
 - Azure: `/data/uploads`, utan volym
