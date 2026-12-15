@@ -3,7 +3,7 @@ title: "Hosting"
 description: "Beslut om var Utpost körs i molnet, med bortvalda alternativ, vad vi faktiskt hyr och vad som låser oss till Azure. Del av M6-momentet."
 created: "2026-11-03"
 published_date: "-"
-last_modified_date: "2026-12-14"
+last_modified_date: "2026-12-15"
 version: "3"
 ---
 
@@ -31,7 +31,7 @@ Produktion är inte beslutad. Det vi vet om den står under [Staging och produkt
 
 Pipelinen byter inte bara avbildning. Den sätter också `SEED_PASSWORD` på `api` vid varje merge, som en vanlig miljövariabel, så att testkontona i stagingmiljön har ett lösenord som bara vi känner till i stället för `hemligt123`.
 
-Därför stämmer inte längre att GitHub saknar lösenord. Inloggningen mot Azure använder fortfarande OIDC, men GitHub har nu hemligheten `SEED_PASSWORD`. Lokalt i Compose är lösenordet fortfarande `hemligt123`.
+`SEED_PASSWORD` har inget med inloggningen mot Azure att göra. Det är bara lösenordet som testkontona får när databasen fylls med testdata, och det ligger som hemlighet i GitHub-miljön `azure-staging`. Inloggningen mot Azure använder fortfarande OIDC, utan lösenord. Lokalt i Compose är lösenordet fortfarande `hemligt123`.
 
 ## Vad vi faktiskt hyr
 
@@ -216,6 +216,11 @@ Ingenting i avbildningarna vet att de kör i Azure. Fyra filer och några värde
 
 - Compose: `1`
 - Azure: `1`
+
+#### `SEED_PASSWORD`
+
+- Compose: inte satt, så testkontona får standardvärdet `hemligt123`
+- Azure: pipelinen sätter den vid varje merge, ur GitHub-hemligheten `SEED_PASSWORD`, som en vanlig miljövariabel på `api`
 
 #### `UPLOAD_DIR`
 

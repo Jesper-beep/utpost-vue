@@ -3,7 +3,7 @@ title: "Tekniska problem"
 description: "Buggar och problem i Utpost som vi har identifierat under projektets gång och som vi följer upp, med information om var de finns, vad de beror på och hur allvarliga de är."
 created: "2026-09-21"
 published_date: "2026-09-21"
-last_modified_date: "2026-12-14"
+last_modified_date: "2026-12-15"
 version: "1"
 ---
 
@@ -402,7 +402,7 @@ Rättad i PR 70.
 
 #### Delvis betald
 
-E-post och namn syns inte längre, och mätpunkterna kräver inloggning. Turer, anteckningar och bilder går att läsa utan inloggning, och det är ett val vi har gjort.
+Vi har delvis hanterat skulden. E-post och namn syns inte längre, och mätpunkterna kräver inloggning (PR 85). Turer, anteckningar och bilder går fortfarande att läsa utan inloggning, och det är ett val vi har gjort.
 
 #### Referens
 
@@ -482,7 +482,7 @@ API:et filtrerar bort opublicerade guider bara i listan över populära guider.
 
 #### Delvis betald
 
-Rättad i PR 60, PR 63 och PR 77, och tursidan visar nu felet.
+Rättad i PR 60, PR 63, PR 77 och PR 85, och tursidan visar nu felet.
 
 Kvar är guidelistan och guidesidan, som hämtar data med `bigFetch`. Den loggar bara felet, och `TourList.vue` visar inte felet från urql.
 

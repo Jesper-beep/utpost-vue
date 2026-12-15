@@ -3,7 +3,7 @@ title: "Kända brister"
 description: "Brister i Utpost som vi känner till och medvetet har lämnat kvar, med plats i koden, följd och vad vi skulle göra härnäst."
 created: "2026-12-11"
 published_date: "-"
-last_modified_date: "2026-12-14"
+last_modified_date: "2026-12-15"
 version: "1"
 ---
 
@@ -154,6 +154,14 @@ Länkarna hämtas enbart från Contentful via API:et, som redan filtrerar dem. D
 
 Besökaren får se en notis som hen redan har stängt igen efter att sidan laddats om. Det hindrar inte lanseringen av `v1.0`, eftersom notiserna bara är informativa och inget annat i appen påverkas.
 
+### Turer och guider som saknas ger HTTP-statuskod 200
+
+nginx skickar `index.html` för alla adresser som inte är en fil (`client/nginx/default.conf.template`), så adresser som `/guider/vagen-till-mordor` och `/turer/9999` får HTTP-statuskod 200. Först när Vue har hämtat data från API:et visas "Turen finns inte" eller motsvarande. Vi mätte det mot stagingmiljön, se [rendering.md](decisions/rendering.md#nulägesbild).
+
+Sökmotorer och övervakning ser en sida som fungerar, medan besökaren ser felmeddelandet. Det hindrar inte lanseringen av `v1.0`, eftersom appen går att nå, inloggningen fungerar, ingen data försvinner och ingen sårbarhet står öppen.
+
+Nästa steg är adresserna `/404`, `/500` och `/503` med egna statuskoder i nginx, enligt [Genomförande](decisions/rendering.md#genomförande).
+
 ## Dokument som inte stämmer med koden
 
 Några dokument beskriver koden som den var tidigare. Koden gäller.
@@ -163,6 +171,27 @@ Några dokument beskriver koden som den var tidigare. Koden gäller.
 - `security.md` beskriver scrypt och 128 MiB i flera avsnitt, men koden använder Argon2id med 19 MiB
 - `backend.md` säger att klienten bara visar "ogiltig indata". Formulären för inloggning och registrering visar fel per fält
 - `backend.md` listar `GET /api/tours`, `/latest` och `/:id` bland adresserna, men dom är borttagna
+
+## Vad vi hade gjort med två veckor till
+
+- Städat koden
+- Loggning, till exempel med Pino, så att vi ser vad som gått fel
+- Övervakning av hälsa, prestanda och tillgänglighet, med larm vid problem
+- API-dokumentation, till exempel Swagger
+- Behållit inloggningen
+- En `me`-endpoint
+- Utloggning
+- E-postverifiering när man skapar konto
+- Radera konto
+- Byggt ut REST-API:et med fler endpoints (`PUT`, `PATCH`, `DELETE`, `POST`)
+- Profilsidor, så att användare kan se varandras profiler
+- Avatarbilder
+- Bilder för guider, och fler bilder överlag
+- Bildkarusell på tursidan
+- Kopplat mätpunkterna till en karta eller graf (till exempel Google Maps), så att man ser hur användaren har gått
+- Kommentarer på turer från andra användare
+- Putsat designen
+- Webbanalys av användarbeteende
 
 ## Lagat efter `M12`
 
