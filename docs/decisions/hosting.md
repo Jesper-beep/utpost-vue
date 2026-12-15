@@ -17,7 +17,6 @@ Appen stängs av helt mellan passen, när ingen använder den. Första anropet e
 
 Vid varje merge till main byter pipelinen avbildning i appen.
 
-
 Produktion är inte beslutad. Det vi vet om den står under [Staging och produktion är inte samma sak](#staging-och-produktion-är-inte-samma-sak).
 
 ### Varför
