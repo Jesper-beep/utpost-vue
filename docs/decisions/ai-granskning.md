@@ -2,8 +2,8 @@
 title: "AI-granskning"
 description: "Beslut om vilken roll AI-steget ska ha i pipelinen: ska det bara kommentera en pull request eller också kunna stoppa en merge? Beslutet bygger på utvärderingen av PR 82 och är en del av M11-momentet."
 created: "2026-12-08"
-published_date: "-"
-last_modified_date: "2026-12-08"
+published_date: "2026-12-08"
+last_modified_date: "2026-12-15"
 version: "1"
 ---
 
@@ -62,7 +62,20 @@ Granskningen kostar lika mycket som i det första alternativet. Dessutom tar det
 
 Den som skriver ändringarna kan försöka påverka om modellen stoppar eller släpper igenom pull requesten.
 
-## Vad skulle få oss att ändra beslutet?
+## Vad som hade fått oss att byta
 
-- Om modellen har rätt i nästan alla granskningar över många pull requests. Hittills bygger vår utvärdering på en pull request med tre punkter
-- Om modellen får hela Utposts sammanhang och slipper missa det den inte kunde se i punkt 2 och 3 på PR 82
+AI-granskaren ska aldrig få godkänna eller slå ihop en pull request. Det är alltid utvecklaren som ansvarar för att bedöma kommentarerna och fatta beslut om koden. Däremot hade vi kunnat lita mer på kommentarerna.
+
+### Mer sammanhang och tydligare instruktioner
+
+I sin nuvarande form behöver AI-granskaren mer information om teamet, våra arbetssätt och Utpost för att verkligen kunna hjälpa oss. Med mer tid hade vi kunnat precisera vad den ska leta efter och vad vi i gruppen anser vara allvarliga brister, till exempel inom säkerhet och tillgänglighet.
+
+### Bevis på att den hjälper
+
+- Om den flera gånger hittar buggar som vi i gruppen har missat
+
+### Vem granskar granskaren?
+
+Här stöter vi på det klassiska problemet "Who will guard the guards themselves?" (Quis custodiet ipsos custodes, på latin). AI-granskaren granskar utvecklarnas kod, men någon i teamet måste också granska dess kommentarer. Det är ytterligare ett granskningssteg, och tid är pengar.
+
+Många utvecklare använder dessutom redan AI som stöd i sitt arbete, så en del av koden som når en pull request har redan granskats med hjälp av AI. Sparar AI-granskaren mer tid än det extra steget kostar, hade vi litat mer på den.

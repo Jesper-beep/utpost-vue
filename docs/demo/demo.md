@@ -2,7 +2,7 @@
 title: "Redovisning av Utpost"
 description: "Ett samlat underlag med körschema, checklista och backup inför redovisningen av Utpost fredagen den 18 december 2026."
 created: "2026-12-15"
-published_date: "-"
+published_date: "2026-12-15"
 last_modified_date: "2026-12-15"
 version: "1"
 ---
@@ -112,11 +112,14 @@ Om vår publika version av Utpost inte fungerar, kör vi den i stället lokalt (
 npm run docker:up:no-cache
 ```
 
+Guidens text från Contentful syns bara om `CONTENTFUL_SPACE_ID` och `CONTENTFUL_DELIVERY_TOKEN` finns i `.env` i roten.
+
 #### Starta bildfunktionen lokalt
 
-Bilduppladdningen fungerar bara om den lokala ersättningen för bildfunktionen körs. Starta den i en egen terminal.
+Bilduppladdningen fungerar bara om den lokala ersättningen för bildfunktionen körs. Ersättningen använder `sharp` från `functions/`, så installera bildfunktionens beroenden först. Starta den sedan i en egen terminal.
 
 ```sh
+npm --prefix functions install
 node scripts/lokal-funktion.mjs
 ```
 

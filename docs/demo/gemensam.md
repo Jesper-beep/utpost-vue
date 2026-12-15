@@ -20,7 +20,7 @@ Bildfunktionen körs separat som en Azure Function. Contentful är också en sep
 
 ### Priset vi betalar
 
-Azure stänger av appen när ingen använder den. Efter en längre paus kan det första anropet därför ta ungefär en minut.
+Azure stänger av appen när ingen använder den. Efter en längre paus tog det första anropet 32 sekunder när vi mätte.
 
 Databaserna och mappen för uppladdade bilder saknar beständig lagring (lagring som överlever en omstart). Det innebär att allt som besökare har skapat, till exempel konton, turer och bilder, försvinner när appen startar om.
 

@@ -34,7 +34,7 @@ Vi vill att Utpost ska vara öppet. Besökare ska kunna utforska appen och få e
 
 Det är alltså bara mätpunkterna som kräver inloggning. All data i stagingmiljön är dessutom påhittad.
 
-Vi har dokumenterat detta som skuld 7 i [known-issues.md](../known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning).
+Det här är skuld 7 i [debt.md](../debt.md), och valet står i [known-issues.md](../known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning).
 
 ### Ett alternativ
 

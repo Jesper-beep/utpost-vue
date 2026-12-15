@@ -2,9 +2,9 @@
 title: "GraphQL"
 description: "Beslut om huruvida GraphQL ersätter eller kompletterar REST, med uppmätta siffror för startsidan. Del av M4-momentet."
 created: "2026-10-19"
-published_date: "-"
-last_modified_date: "2026-12-14"
-version: "1"
+published_date: "2026-10-19"
+last_modified_date: "2026-12-15"
+version: "6"
 ---
 
 ## Beslut
@@ -56,6 +56,12 @@ Vi flyttar tursidan till GraphQL (steg 3 i planen från 1 december) i samma PR s
 Vid granskningen hittade vi också att REST-läsningen av turer skickade e-post och riktiga namn till alla. Den läsningen tar vi bort.
 
 Guidelistan och guidesidan (steg 1, 2 och 4) ingår inte och hör till skuld 14.
+
+### Uppdatering 15 december 2026
+
+- `Guide` har inte längre fältet `bodyHtml`, eftersom texten bor i CMS:et. Kommandona under [Mätningar](#mätningar) och exemplet under [Schema](#schema) som använder `bodyHtml` fungerar därför inte längre
+- `popularGuides(limit)` har samma tak på 200 som `tours(limit)`
+- Klientens svarstyper genereras med codegen sedan M5
 
 ### Varför
 
@@ -120,13 +126,13 @@ Vi mäter samma vy, startsidan, mot samma seedade databas:
 - REST mäts i React-appen (`web/`), som är oförändrad och gör fem anrop
 - GraphQL mäts i Vue-klienten (`client/`), som gör ett
 
-Kommandona utgår från att allt körs i OrbStack, PodMan eller Docker. Alla anrop går via klienternas nginx.
+Kommandona utgår från att allt körs i OrbStack, Podman eller Docker. Alla anrop går via klienternas nginx.
 
 Observera att Vue-vyn bara behöver fyra av React-startsidans fem anrop, eftersom `/api/health` inte följde med i flytten.
 
 ### Innan du startar
 
-Se till att OrbStack/PodMan eller Docker är igång.
+Se till att OrbStack/Podman eller Docker är igång.
 
 1. Kör `npm run docker:up`
 2. Kör `npm run docker:seed`
@@ -137,7 +143,7 @@ Alla förfrågningar görs med GET. Endpointen (slutpunkt/ändpunkt) `/api/healt
 
 - curl -s `<endpoint>` | wc -c
 
-#### De fem endpoints som vi testar
+#### De fyra endpoints som vi testar
 
 - `localhost:3000/api/guides`
 - `localhost:3000/api/guides/popular`

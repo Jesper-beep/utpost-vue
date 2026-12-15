@@ -2,8 +2,8 @@
 title: "Utpost: rapport"
 description: "Rapport om arbetet med Utpost vid taggen M12: skulderna vi ärvde, arkitekturen i dag, tre beslut, kända brister, kursmålen i repot och bidraget per person."
 created: "2026-12-11"
-published_date: "-"
-last_modified_date: "2026-12-14"
+published_date: "2026-12-11"
+last_modified_date: "2026-12-15"
 version: "1"
 ---
 
@@ -166,7 +166,7 @@ Turer, bilder och mätpunkter går att läsa utan inloggning.
 
 ##### Status
 
-Delvis åtgärdad. E-postadresser och namn är inte längre synliga, och mätpunkterna kräver inloggning. Turer, anteckningar och bilder kan däremot fortfarande läsas utan inloggning via GraphQL (ett frågespråk där klienten själv väljer vilka fält den vill hämta). Det är ett medvetet val från vår sida.
+Delvis åtgärdad. E-postadresser och namn är inte längre synliga, och mätpunkterna kräver inloggning (PR 85). Turer, anteckningar och bilder kan däremot fortfarande läsas utan inloggning via GraphQL (ett frågespråk där klienten själv väljer vilka fält den vill hämta). Det är ett medvetet val från vår sida.
 
 ##### Koden i dag
 
@@ -317,6 +317,7 @@ Delvis betald. Startsidan, profilsidan, sidan för en tur och formulären visar 
 - PR 60
 - PR 63
 - PR 77
+- PR 85
 
 ##### Koden i dag
 
@@ -712,6 +713,7 @@ Under varje kursmål listar vi PR:er, filer och dokument där målet syns.
 #### Pull requests
 
 - PR 82 (NoticeBar, genererad med AI och anpassad)
+- PR 86 (NoticeBar omgjord)
 
 #### Fil
 

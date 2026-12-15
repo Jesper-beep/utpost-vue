@@ -3,13 +3,21 @@ title: "Backend"
 description: "Omtag av Utposts backend med ny mappstruktur, Drizzle och Drizzle Kit för databasen och Zod för indata."
 created: "2026-11-19"
 published_date: "2026-11-25"
-last_modified_date: "2026-12-11"
-version: "1"
+last_modified_date: "2026-12-15"
+version: "2"
 ---
 
 Backenden i Utpost har fått en ny mappstruktur, och databasfrågorna är omskrivna till Drizzle (ett bibliotek som låter oss fråga databasen från TypeScript). Funktionerna är desamma, och adresserna till guider, turer och foton är oförändrade. Det som är nytt är hur koden är ordnad, hur databasen byggs upp och hur vi kontrollerar indata.
 
 Omtaget görs i förebyggande syfte och är inte kopplat till någon specifik uppgift. Vi använder nu Drizzle och Drizzle Kit (ett verktyg som skapar migreringar ur schemat) för databasen, och Zod för att kontrollera indata när någon skapar konto eller loggar in.
+
+## Uppdatering 15 december 2026
+
+Sedan omtaget 25 november 2026 har några filer bytt namn eller tillkommit, och tre adresser för turer är borttagna. Mappstrukturen och filnamnen längre ner stämmer med koden.
+
+- Den 26 november fick `auth`-filerna namnet `authentication`, till exempel `shared/src/schemas/authentication.ts`. Samtidigt flyttade `requireRole` till `middleware/authorization.ts`, och formulärens felmeddelanden hamnade i `shared/src/messages/authentication.ts`
+- Den 1 december kom `middleware/cache-control.ts`, som sätter headern `Cache-Control` på API:ets svar. Samma dag flyttade konstanterna för bilder till `shared/src/photo.ts`, en fil utan Zod, så att bildfunktionen kan importera dem
+- I PR 85 tog vi bort `GET /api/tours`, `/latest` och `/:id`, se [known-issues.md](known-issues.md#turer-och-bilder-kan-läsas-utan-inloggning)
 
 ## Överfört rakt av
 
@@ -152,7 +160,7 @@ Filerna har fått namn efter vad de gör, och varje rutt har en egen mapp.
 | `src/db/schema.js`           | `src/db/schema/` (en mapp per tabell)                     |
 | `src/db/migrate.js`          | `src/db/migrate.ts` och migreringar i `api/drizzle/`      |
 | `src/lib/auth.js`            | `src/lib/token.ts` och `src/middleware/authentication.ts` |
-| `src/lib/schemas.js`         | `src/schemas/` och `shared/src/schemas/auth.ts`           |
+| `src/lib/schemas.js`         | `src/schemas/` och `shared/src/schemas/authentication.ts` |
 | `src/routes/auth.js`         | `src/routes/login/` och `src/routes/signup/`              |
 | `src/routes/<namn>.js`       | `src/routes/<namn>/index.ts`                              |
 | `src/routes/routes.test.js`  | `tests/routes/<namn>/` och `tests/app.test.ts`            |
@@ -272,7 +280,7 @@ npm run migrate:logs --workspace=api
 ### Inloggning och token
 
 - `lib/token.ts` skapar och kontrollerar token, som signeras med HS256 och gäller i en timme
-- `middleware/authentication.ts` har `requireUser` (kräver inloggning) och `requireRole` (kräver en roll, till exempel `editor`)
+- `middleware/authentication.ts` har `requireUser` (kräver inloggning), och `middleware/authorization.ts` har `requireRole` (kräver en roll, till exempel `editor`)
 - GraphQL använder samma kontroll som REST. Förut angav GraphQL ingen algoritm och godtog därför även HS384 och HS512
 
 Mer om lösenord och token finns i [säkerhetsdokumentet](security.md).
@@ -289,7 +297,7 @@ Testerna kontrollerar att turlistan kräver högst två databasfrågor och att e
 
 ## Validering med Zod
 
-Zod-schemana för att skapa konto och logga in beskriver hur indata ska se ut, och de ligger i `shared/src/schemas/auth.ts`. På så sätt använder klienten och API:et samma regler för validering. De övriga schemana, för turer, guider och foton, ligger i `api/src/schemas/`.
+Zod-schemana för att skapa konto och logga in beskriver hur indata ska se ut, och de ligger i `shared/src/schemas/authentication.ts`. På så sätt använder klienten och API:et samma regler för validering. De övriga schemana, för turer, guider och foton, ligger i `api/src/schemas/`.
 
 Om indatan inte är giltig svarar API:et med HTTP-statuskod 400 och en lista med `issues`. Varje fel innehåller en `path`, som visar vilket fält felet gäller, och ett `message` med en beskrivning av felet. Felmeddelandena kommer från Zod tills vi väljer att skriva egna.
 
@@ -544,6 +552,8 @@ api/
       token.ts
     middleware/
       authentication.ts
+      authorization.ts
+      cache-control.ts
       error-handler.ts
       rate-limit.ts
     routes/
@@ -564,7 +574,7 @@ api/
       tours/
         index.ts
     schemas/
-      auth.ts
+      authentication.ts
       common.ts
       guides.ts
       photos.ts
@@ -576,7 +586,7 @@ api/
       tours.ts
       users.ts
     types/
-      auth.ts
+      authentication.ts
       cms.ts
       express.d.ts
       graphql.ts
@@ -590,12 +600,14 @@ api/
     cms/
       contentful.test.js
     graphql/
+      depth-limit.test.ts
       server.test.ts
     helpers/
       api.ts
     lib/
       imageFunction.test.ts
     middleware/
+      cache-control.test.ts
       rate-limit.test.ts
     routes/
       cms/
@@ -613,8 +625,11 @@ api/
 shared/
   src/
     index.ts
+    photo.ts
+    messages/
+      authentication.ts
     schemas/
-      auth.ts
+      authentication.ts
 ```
 
 ## Mappar och filer
@@ -661,14 +676,17 @@ Konventionella konfigurationsfiler som `Dockerfile`, `package.json`, `tsconfig.j
 
 ### Mappen middleware
 
-- `authentication.ts`: innehåller `requireUser`, `requireRole` och `getAuthenticatedUser`
+- `authentication.ts` och `authorization.ts`: kontrollerar inloggningen med `requireUser` och `getAuthenticatedUser`, och rollen med `requireRole`
+- `cache-control.ts`: sätter headern `Cache-Control` på API:ets svar
 - `rate-limit.ts`: hanterar hastighetsbegränsningen för inloggning och registrering
 - `error-handler.ts`: hanterar fel från alla rutter
 
 ### Mappen shared
 
 - `src/index.ts`: typer och konstanter som delas mellan API:et och klienten, till exempel `DIFFICULTIES` och `USER_ROLES`
-- `src/schemas/auth.ts`: Zod-schemana för registrering och inloggning
+- `src/schemas/authentication.ts`: Zod-schemana för registrering och inloggning
+- `src/messages/authentication.ts`: felmeddelandena som formulären för registrering och inloggning visar
+- `src/photo.ts`: gränserna för uppladdade bilder (minsta storlek och största fil) och bredderna som bilderna sparas i
 
 ## Uppdaterade dependencies
 
