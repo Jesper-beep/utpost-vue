@@ -249,7 +249,8 @@ npm run start --workspace=api
 
 1. `server.ts` anropar `prepareDatabase()` i `db/prepare.ts`, som väntar på Postgres med upp till 30 försök och två sekunder mellan försöken
 2. Migreringarna körs, och när `SEED_ON_START=1` och databasen saknar användare läggs testdata in
-3. API:et börjar lyssna på porten
+3. När `SEED_ON_START=1` kopierar API:et mätpunkterna från tabellen `tour_logs` till MongoDB, med upp till 30 försök. Det sker vid varje start, så en start som avbröts halvvägs lagas av nästa
+4. API:et börjar lyssna på porten
 
 ### Seed-skriptet
 

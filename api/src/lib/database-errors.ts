@@ -1,15 +1,20 @@
+import { DrizzleQueryError } from "drizzle-orm";
 import pg from "pg";
 
 const UNIQUE_VIOLATION_CODE = "23505";
 const FOREIGN_KEY_VIOLATION_CODE = "23503";
 
-// Drizzle lägger databasfelet från pg i `cause`.
-const findDatabaseError = (error: unknown): pg.DatabaseError | null => {
-	let databaseError: unknown = error;
-	if (error instanceof Error && error.cause !== undefined) {
-		databaseError = error.cause;
+// Drizzle placerar det ursprungliga databasfelet från `pg` i `cause`.
+export const unwrapDrizzleError = (error: unknown): unknown => {
+	if (error instanceof DrizzleQueryError && error.cause !== undefined) {
+		return error.cause;
+	} else {
+		return error;
 	}
+};
 
+const findDatabaseError = (error: unknown): pg.DatabaseError | null => {
+	const databaseError = unwrapDrizzleError(error);
 	if (databaseError instanceof pg.DatabaseError) {
 		return databaseError;
 	} else {

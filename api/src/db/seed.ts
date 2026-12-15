@@ -61,6 +61,8 @@ const TOUR_COUNT = 200;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const LOG_INTERVAL_MILLISECONDS = 300_000;
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 const randomInteger = (limit: number): number => {
 	return Math.floor(Math.random() * limit);
 };
@@ -103,7 +105,7 @@ const createBodyHtml = (title: string, region: string): string => {
 <p><em>Senast granskad av redaktionen.</em></p>`.trim();
 };
 
-const insertUsers = async (): Promise<number[]> => {
+const insertUsers = async (transaction: Transaction): Promise<number[]> => {
 	const passwordHash = await hashPassword(config.seedPassword);
 	const rows: (typeof users.$inferInsert)[] = [];
 
@@ -127,11 +129,14 @@ const insertUsers = async (): Promise<number[]> => {
 		});
 	}
 
-	const inserted = await db.insert(users).values(rows).returning();
+	const inserted = await transaction.insert(users).values(rows).returning();
 	return inserted.map((user) => user.id);
 };
 
-const insertGuides = async (authorId: number): Promise<number[]> => {
+const insertGuides = async (
+	transaction: Transaction,
+	authorId: number,
+): Promise<number[]> => {
 	const rows: (typeof guides.$inferInsert)[] = [];
 
 	for (let i = 0; i < GUIDE_COUNT; i++) {
@@ -150,12 +155,13 @@ const insertGuides = async (authorId: number): Promise<number[]> => {
 		});
 	}
 
-	const inserted = await db.insert(guides).values(rows).returning();
+	const inserted = await transaction.insert(guides).values(rows).returning();
 	return inserted.map((guide) => guide.id);
 };
 
 // Returnerar antalet loggpunkter som skapades.
 const insertTourWithLogs = async (
+	transaction: Transaction,
 	index: number,
 	userIds: number[],
 	guideIds: number[],
@@ -178,7 +184,7 @@ const insertTourWithLogs = async (
 		notes = null;
 	}
 
-	const [tour] = await db
+	const [tour] = await transaction
 		.insert(tours)
 		.values({
 			distanceM: 2000 + randomInteger(30_000),
@@ -207,28 +213,32 @@ const insertTourWithLogs = async (
 			tourId: tour.id,
 		});
 	}
-	await db.insert(tourLogs).values(logRows);
+	await transaction.insert(tourLogs).values(logRows);
 
 	return pointCount;
 };
 
 export const seed = async (): Promise<void> => {
 	await runMigrations();
-	await db.execute(
-		sql`truncate photos, tour_logs, tours, guides, users restart identity`,
-	);
 
-	const userIds = await insertUsers();
-	const [editorId] = userIds;
-	if (editorId === undefined) {
-		throw new Error("Ingen redaktör skapades");
-	}
-	const guideIds = await insertGuides(editorId);
-
+	// En seed som avbryts halvvägs får inte lämna användare kvar, för då hoppar prepare över seeden nästa gång.
 	let logCount = 0;
-	for (let i = 0; i < TOUR_COUNT; i++) {
-		logCount += await insertTourWithLogs(i, userIds, guideIds);
-	}
+	await db.transaction(async (transaction) => {
+		await transaction.execute(
+			sql`truncate photos, tour_logs, tours, guides, users restart identity`,
+		);
+
+		const userIds = await insertUsers(transaction);
+		const [editorId] = userIds;
+		if (editorId === undefined) {
+			throw new Error("Ingen redaktör skapades");
+		}
+		const guideIds = await insertGuides(transaction, editorId);
+
+		for (let i = 0; i < TOUR_COUNT; i++) {
+			logCount += await insertTourWithLogs(transaction, i, userIds, guideIds);
+		}
+	});
 
 	console.log(
 		`Seed klar: ${USER_COUNT} användare, ${GUIDE_COUNT} guider, ${TOUR_COUNT} turer, ${logCount} loggpunkter.`,
