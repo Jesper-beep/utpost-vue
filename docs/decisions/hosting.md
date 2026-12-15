@@ -3,7 +3,7 @@ title: "Hosting"
 description: "Beslut om var Utpost körs i molnet, med bortvalda alternativ, vad vi faktiskt hyr och vad som låser oss till Azure. Del av M6-momentet."
 created: "2026-11-03"
 published_date: "-"
-last_modified_date: "2026-12-14"
+last_modified_date: "2026-12-15"
 version: "3"
 ---
 
