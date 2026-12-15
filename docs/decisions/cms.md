@@ -3,7 +3,7 @@ title: "CMS"
 description: "Beslut om vilket innehåll som bor i Contentful, vad som ligger kvar i databasen och vilka alternativ vi valde bort. Del av M9-momentet."
 created: "2026-11-24"
 published_date: "-"
-last_modified_date: "2026-11-24"
+last_modified_date: "2026-12-15"
 version: "1"
 ---
 
@@ -148,9 +148,9 @@ Migreringen flyttar guidernas text från Postgres till Contentful. Skriptet `scr
 
 ### Nycklar
 
-API:et använder två nycklar för att läsa från Contentful. Delivery-nyckeln ger bara publicerat innehåll, och preview-nyckeln ger även utkast. En tredje nyckel, management-token, kan skriva till Contentful. Bara skripten i `scripts/` behöver den. Alla tre är hemligheter, alltså värden som aldrig får stå i koden.
+API:et använder två nycklar för att läsa från Contentful. Delivery-nyckeln ger bara publicerat innehåll, och preview-nyckeln ger även utkast. En tredje nyckel, management-token, kan skriva till Contentful och används bara av skripten i `scripts/`. Alla tre är hemligheter, alltså värden som aldrig får stå i koden.
 
-- Delivery-nyckeln och preview-nyckeln ligger som hemligheter i stagingmiljön
+- Delivery-nyckeln och preview-nyckeln ligger i `.env` på utvecklarnas datorer. För att API:et ska kunna använda dem i stagingmiljön ligger de också som hemligheter (secrets) i containerappen i Azure. Skriptet `infra/azure/cms-till-staging.sh` läser dem ur `.env` och lägger in dem, och `api`-containern får variabler som pekar på hemligheterna
 - Management-token ligger bara i `.env` på en utvecklares dator, eftersom API:et aldrig skriver till Contentful
 
 ### Byte av CMS

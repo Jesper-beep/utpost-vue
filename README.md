@@ -360,6 +360,7 @@ Hemligheterna ligger i dina `.env`-filer. Kopiera `.env.example`, så räcker ex
 ### Azure
 
 - `jwt-secret`, `postgres-url`, `mongodb-url` och `db-password` är hemligheter i Container Apps. `infra/azure/skapa-staging.sh` skapar värdena med `openssl rand`, och de skrivs aldrig till någon fil
+- Vi har konfigurerat `contentful-delivery-token`, `contentful-preview-token` och `cms-webhook-secret` som hemligheter i Container Apps. Skriptet `infra/azure/cms-till-staging.sh` läser nycklarna direkt ur din `.env` och lägger in dem i stagingmiljön.
 - Nyckeln till bildfunktionen visas bara en gång när `infra/azure/skapa-funktion.sh` skapar funktionen
 
 ### GitHub

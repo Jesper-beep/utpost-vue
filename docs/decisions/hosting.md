@@ -17,6 +17,7 @@ Appen stängs av helt mellan passen, när ingen använder den. Första anropet e
 
 Vid varje merge till main byter pipelinen avbildning i appen.
 
+
 Produktion är inte beslutad. Det vi vet om den står under [Staging och produktion är inte samma sak](#staging-och-produktion-är-inte-samma-sak).
 
 ### Varför
@@ -31,7 +32,7 @@ Produktion är inte beslutad. Det vi vet om den står under [Staging och produkt
 
 Pipelinen byter inte bara avbildning. Den sätter också `SEED_PASSWORD` på `api` vid varje merge, som en vanlig miljövariabel, så att testkontona i stagingmiljön har ett lösenord som bara vi känner till i stället för `hemligt123`.
 
-Därför stämmer inte längre att GitHub saknar lösenord. Inloggningen mot Azure använder fortfarande OIDC, men GitHub har nu hemligheten `SEED_PASSWORD`. Lokalt i Compose är lösenordet fortfarande `hemligt123`.
+`SEED_PASSWORD` har inget med inloggningen mot Azure att göra. Det är bara lösenordet som testkontona får när databasen fylls med testdata, och det ligger som hemlighet i GitHub-miljön `azure-staging`. Inloggningen mot Azure använder fortfarande OIDC, utan lösenord. Lokalt i Compose är lösenordet fortfarande `hemligt123`.
 
 ## Vad vi faktiskt hyr
 
@@ -216,6 +217,11 @@ Ingenting i avbildningarna vet att de kör i Azure. Fyra filer och några värde
 
 - Compose: `1`
 - Azure: `1`
+
+#### `SEED_PASSWORD`
+
+- Compose: inte satt, så testkontona får standardvärdet `hemligt123`
+- Azure: pipelinen sätter den vid varje merge, ur GitHub-hemligheten `SEED_PASSWORD`, som en vanlig miljövariabel på `api`
 
 #### `UPLOAD_DIR`
 
