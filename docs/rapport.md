@@ -732,7 +732,7 @@ Under varje kursmål listar vi PR:er, filer och dokument där målet syns.
 
 #### Filer
 
-- `client/router/index.js`
+- `client/src/router/index.js`
 - `client/src/urql.ts`
 - `client/tests/routing/`
 

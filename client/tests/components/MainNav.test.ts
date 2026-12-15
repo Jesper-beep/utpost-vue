@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/vue";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import router from "../../router/index.js";
 import MainNav from "../../src/components/MainNav.vue";
+import router from "../../src/router/index.js";
 
 const renderNav = () =>
 	render(MainNav, {

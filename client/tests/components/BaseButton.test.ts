@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import router from "../../router/index.js";
 import BaseButton from "../../src/components/BaseButton.vue";
+import router from "../../src/router/index.js";
 
 describe("BaseButton", () => {
 	it("visar texten från slotten", () => {

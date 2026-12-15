@@ -2,9 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/vue";
 import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import router from "../../router/index.js";
 import MainHeader from "../../src/components/MainHeader.vue";
 import { setToken } from "../../src/lib/token.js";
+import router from "../../src/router/index.js";
 import { useAuthStore } from "../../src/stores/authentication.js";
 
 let pinia: Pinia;

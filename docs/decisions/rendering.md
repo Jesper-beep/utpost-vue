@@ -248,7 +248,7 @@ Det innebär att vi har testat reglerna var för sig, men ännu inte testat den 
 
 ### 2. Gör klienten redo för `/404`, `/500` och `/503`
 
-- Lägg till adressen `/404` i `client/router/index.js`, som visar den befintliga `NotFoundView` så att regeln som fångar alla okända adresser inte hamnar i en loop, och vyer för `/500` och `/503`
+- Lägg till adressen `/404` i `client/src/router/index.js`, som visar den befintliga `NotFoundView` så att regeln som fångar alla okända adresser inte hamnar i en loop, och vyer för `/500` och `/503`
 - Låt `bigFetch` lämna ut statuskoden, avbryta anropet efter en tidsgräns och försöka en gång till innan besökaren skickas till `/503`, eftersom stagingmiljön kan behöva en stund på sig att vakna
 - Låt `TourArticle.vue` och `GuideArticle.vue` skicka besökaren enligt [önskade svar](#önskade-svar), med `window.location.replace` i stället för `router.push`, så att sidan laddas om och når nginx
 - Låt regeln som fångar alla okända adresser (`/:pathMatch(.*)*` i samma fil) skicka besökaren till `/404`

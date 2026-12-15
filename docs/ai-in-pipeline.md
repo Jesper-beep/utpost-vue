@@ -49,7 +49,7 @@ Kortas svaret av skriver skriptet ingen testfil, men körningen kostar ändå.
 
 AI-granskningen ser bara ändringarna i en pull request, inte hela koden. Därför spelar det roll vilka mappar diffen tar med: en ändring utanför dem granskas aldrig.
 
-Från början tog vi bara med `client/src` och `api/src`. Vi har lagt till fyra mappar, eftersom dom innehåller kod som påverkar säkerheten eller användarna.
+Från början tog vi bara med `client/src` och `api/src`. Vi har lagt till tre mappar, eftersom dom innehåller kod som påverkar säkerheten eller användarna.
 
 Vi tar inte med genererade typer (`client/src/gql`) eller tester.
 
@@ -58,7 +58,6 @@ Vi tar inte med genererade typer (`client/src/gql`) eller tester.
 - `shared/src`: delade typer, indataschema och meddelanden för inloggning
 - `functions/src`: Azure Function som tar emot en bild och bearbetar den
 - `client/nginx`: nginx-konfigurationen, bland annat headers som `Content-Security-Policy` och `Strict-Transport-Security`
-- `client/router`: sidornas rutter och kontrollen av sidor som kräver inloggning
 
 ## Vad vi kopplade in
 

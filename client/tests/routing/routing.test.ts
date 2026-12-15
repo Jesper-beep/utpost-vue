@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it } from "vitest";
-import router, { routes } from "../../router/index.js";
+import router, { routes } from "../../src/router/index.js";
 
 const isUnique = (values: unknown[]) => new Set(values).size === values.length;
 const toUrl = (path: string) => path.replace(/:\w+(\(.*\))?\*?/g, "x");
