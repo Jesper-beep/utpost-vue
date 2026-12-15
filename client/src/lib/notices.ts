@@ -19,3 +19,9 @@ export interface Notice {
 	guideSlug?: string | null;
 	body: Block[];
 }
+
+const PUBLISHED_STATUS = "published";
+
+export const isDraft = (notice: Notice): boolean => {
+	return notice.status !== PUBLISHED_STATUS;
+};

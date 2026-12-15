@@ -564,7 +564,7 @@ Modellen kunde inte veta vilka regler som gäller för kod i projektet. Ändring
 
 Modellens komponent tog emot notiserna som en prop (ett värde som skickas in från en annan komponent), men beskrev inte var komponenten skulle visas eller hur notiserna skulle hämtas. Ändringarna ligger i commiten `709d7b3` och handlar om tillstånd.
 
-- `NoticeBarLoader` hämtar notiserna med en egen GraphQL-fråga utan förhandsgranskning. På så sätt visas aldrig utkast i notisfältet
+- `NoticeBarLoader` hämtar notiserna med en egen GraphQL-fråga. Redaktörer ser kryssrutan "Visa utkast" under notisfältet och kan förhandsgranska utkast. API:et kontrollerar rollen, så besökare får aldrig utkast
 - Om svaret är tomt eller anropet misslyckas visas inget notisfält
 - `App.vue` placerar fältet ovanför `MainHeader`, vilket gör att det finns kvar även när användaren navigerar mellan sidor
 

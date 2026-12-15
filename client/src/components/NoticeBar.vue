@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { Notice } from "../lib/notices.js";
+import { isDraft, type Notice } from "../lib/notices.js";
 import NoticeContent from "./NoticeContent.vue";
 
 interface Props {
@@ -12,6 +12,8 @@ const props = defineProps<Props>();
 // Redaktionssystemet skriver nivån på svenska.
 const WARNING_LEVEL = "varning";
 
+type NoticeRole = "alert" | "status";
+
 const dismissedIdentifiers = ref(new Set<string>());
 
 const visibleNotices = computed(() =>
@@ -20,6 +22,17 @@ const visibleNotices = computed(() =>
 
 const isWarning = (notice: Notice): boolean => {
 	return notice.level === WARNING_LEVEL;
+};
+
+const getRole = (notice: Notice): NoticeRole => {
+	if (isWarning(notice)) {
+		return "alert";
+	}
+	return "status";
+};
+
+const getTitleId = (notice: Notice): string => {
+	return `notice-title-${notice.id}`;
 };
 
 const dismiss = (notice: Notice): void => {
@@ -33,22 +46,23 @@ const dismiss = (notice: Notice): void => {
 			v-for="notice in visibleNotices"
 			:key="notice.id"
 			class="notice-bar__notice"
+			:class="{ 'notice-bar__notice--draft': isDraft(notice) }"
+			:role="getRole(notice)"
+			:aria-labelledby="getTitleId(notice)"
 		>
 			<div class="container notice-bar__inner">
 				<svg
 					class="notice-bar__level-icon"
 					viewBox="0 0 24 24"
-					role="img"
+					aria-hidden="true"
 					focusable="false"
 				>
-					<title v-if="isWarning(notice)">Varning</title>
-					<title v-else>Information</title>
 					<circle cx="12" cy="12" r="10" />
 					<path v-if="isWarning(notice)" d="M12 8v4M12 16h.01" />
 					<path v-else d="M12 16v-4M12 8h.01" />
 				</svg>
 
-				<NoticeContent :notice="notice" />
+				<NoticeContent :notice="notice" :title-id="getTitleId(notice)" />
 
 				<button
 					type="button"
@@ -73,6 +87,14 @@ const dismiss = (notice: Notice): void => {
 <style scoped>
 .notice-bar__notice {
 	background-color: oklch(0.7507 0.1295 79.85);
+}
+
+.notice-bar__notice--draft {
+	background-color: color-mix(
+		in oklab,
+		oklch(0.7507 0.1295 79.85) 45%,
+		oklch(1 0 0)
+	);
 }
 
 .notice-bar__inner {

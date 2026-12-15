@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
-import type { Notice } from "../lib/notices.js";
+import { isDraft, type Notice } from "../lib/notices.js";
 import RichText from "./RichText.vue";
 
 interface Props {
 	notice: Notice;
+	titleId: string;
 }
 
 defineProps<Props>();
@@ -12,7 +13,12 @@ defineProps<Props>();
 
 <template>
 	<div class="notice-content">
-		<p class="notice-content__title">{{ notice.title }}</p>
+		<p :id="titleId" class="notice-content__title">
+			{{ notice.title }}
+			<span v-if="isDraft(notice)" class="notice-content__status"
+				>(utkast)</span
+			>
+		</p>
 		<RouterLink
 			v-if="notice.guideSlug"
 			class="notice-content__link"
@@ -33,6 +39,11 @@ defineProps<Props>();
 .notice-content__title {
 	font-size: 1.25rem;
 	font-weight: 700;
+}
+
+.notice-content__status {
+	font-size: 1rem;
+	font-weight: 400;
 }
 
 .notice-content__link {

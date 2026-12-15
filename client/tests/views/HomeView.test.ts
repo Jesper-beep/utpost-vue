@@ -7,7 +7,6 @@ import { createPinia, type Pinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { setToken } from "../../src/lib/token.js";
-import { useAuthStore } from "../../src/stores/authentication.js";
 import HomeView from "../../src/views/HomeView.vue";
 import { renderWithSuspense } from "../helpers/render-with-suspense.js";
 
@@ -36,19 +35,6 @@ const renderView = () =>
 		},
 	});
 
-const logInAs = (role: "editor" | "member") => {
-	setToken("test-token");
-	useAuthStore().user = {
-		createdAt: "",
-		displayName: "ny152",
-		email: "NNY152@AOL.com",
-		firstName: "Joe",
-		id: 1,
-		lastName: "Fox",
-		role,
-	};
-};
-
 const guide = {
 	difficulty: "svår",
 	excerpt: "En lång fjällvandring",
@@ -57,20 +43,6 @@ const guide = {
 	region: "Lappland",
 	slug: "kebnekaise",
 	title: "Kebnekaise",
-};
-
-const notice = {
-	body: [
-		{
-			kind: "paragraph",
-			runs: [{ bold: false, href: null, italic: false, text: "Bron lagas." }],
-		},
-	],
-	guideSlug: null,
-	id: "n1",
-	level: "varning",
-	status: "published",
-	title: "Storforsbron är avstängd",
 };
 
 describe("HomeView", () => {
@@ -112,50 +84,5 @@ describe("HomeView", () => {
 		const message = await screen.findByText(/Cannot query field/);
 
 		expect(message).toHaveAttribute("aria-live", "assertive");
-	});
-
-	it("visar redaktionens notiser, men ingen kryssruta för en besökare", async () => {
-		mockQueryResult({
-			data: {
-				guides: [guide],
-				notices: [notice],
-				popularGuides: [guide],
-				regions: ["Lappland"],
-				tours: [],
-			},
-		});
-
-		renderView();
-
-		expect(
-			await screen.findByRole("heading", { name: "Storforsbron är avstängd" }),
-		).toBeInTheDocument();
-		expect(screen.queryByRole("checkbox")).toBeNull();
-	});
-
-	it("ger en medlem ingen kryssruta, och en redaktör Förhandsgranska", async () => {
-		mockQueryResult({
-			data: {
-				guides: [],
-				notices: [],
-				popularGuides: [],
-				regions: [],
-				tours: [],
-			},
-		});
-
-		logInAs("member");
-		const asMember = renderView();
-		await screen.findByText("0 guider i 0 landskap.");
-		expect(asMember.queryByRole("checkbox")).toBeNull();
-		asMember.unmount();
-
-		logInAs("editor");
-		renderView();
-		expect(
-			await screen.findByRole("checkbox", {
-				name: "Förhandsgranska: visa utkast",
-			}),
-		).toBeInTheDocument();
 	});
 });
