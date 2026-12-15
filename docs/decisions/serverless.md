@@ -55,7 +55,6 @@ Vi har inte provat Serverless Framework. Uppgifterna om verktyget kommer från t
 - Verktyget beskriver funktionerna i en konfigurationsfil och publicerar dem åt oss, hos flera olika leverantörer
 - Stödet för Azure kommer från tillägget [serverless-azure-functions](https://github.com/serverless/serverless-azure-functions)
 - Tilläggets repo arkiverades den 9 december 2024 och tar inte emot några ändringar
-- Senaste versionen är skriven för Serverless Framework 1.x, och en användare har bett om stöd för Azure Functions v4. Vi hittade inget svar på det
 - Vi valde bort det eftersom stödet för Azure inte längre underhålls
 - Det hade passat om vi hade flera funktioner, eller ville kunna byta leverantör utan att skriva om hur vi publicerar. Vi har en funktion och en leverantör
 

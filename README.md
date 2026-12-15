@@ -122,7 +122,7 @@ flowchart LR
   A --> P[("Postgres")]
   A --> M[("MongoDB")]
   A --> C["Contentful"]
-  C -->|"webhook"| A
+  C -->|"webhook till /api/cms/webhook"| K
   A -->|"bilderna"| F["Azure Function: process-image"]
   subgraph ACA["Azure Container Apps (stagingmiljön)"]
     K
@@ -130,7 +130,9 @@ flowchart LR
     P
     M
   end
-  G["GitHub Actions"] -->|"avbildningar och driftsättning"| ACA
+  G["GitHub Actions"] -->|"avbildningar"| R["GitHub Container Registry"]
+  G -->|"driftsättning"| ACA
+  ACA -->|"hämtar avbildningar"| R
   G -->|"publicerar"| F
 ```
 

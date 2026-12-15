@@ -14,6 +14,7 @@
 *.ico   binary
 *.woff2 binary
 *.pdf   binary
+*.mp4   binary
 
 *.bat   text eol=crlf
 *.cmd   text eol=crlf
