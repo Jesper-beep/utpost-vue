@@ -3,6 +3,7 @@ import type { GuideSummary } from "@utpost/shared";
 import { computed, ref } from "vue";
 import { API_URL } from "../config.js";
 import { bigFetch } from "../utils/bigFetch.js";
+import GuideError from "./GuideError.vue";
 import GuideGrid from "./GuideGrid.vue";
 
 const props = defineProps<{
@@ -23,5 +24,6 @@ const filteredGuides = computed(() => {
 </script>
 
 <template>
-	<GuideGrid :guides="filteredGuides" />
+	<GuideError v-if="result.hasFailed" />
+	<GuideGrid v-else :guides="filteredGuides" />
 </template>

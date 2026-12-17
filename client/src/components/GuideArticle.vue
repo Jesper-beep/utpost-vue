@@ -2,6 +2,7 @@
 import { API_URL } from "../config.js";
 import type { GuidePage } from "../lib/guides.js";
 import { bigFetch } from "../utils/bigFetch.js";
+import GuideError from "./GuideError.vue";
 import NoticeList from "./NoticeList.vue";
 import RichText from "./RichText.vue";
 
@@ -19,7 +20,8 @@ if (guide.title) {
 }
 </script>
 <template>
-	<article class="guide-article">
+	<GuideError v-if="response.hasFailed" />
+	<article v-else class="guide-article">
 		<h1>{{ guide.title }}</h1>
 		<p class="guide-article__meta">
 			{{ guide.region }} - {{ guide.difficulty }} - {{ guide.lengthKm }} km

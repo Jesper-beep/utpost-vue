@@ -3,7 +3,7 @@ title: "Kända brister"
 description: "Brister i Utpost som vi känner till och medvetet har lämnat kvar, med plats i koden, följd och vad vi skulle göra härnäst."
 created: "2026-12-11"
 published_date: "2026-12-11"
-last_modified_date: "2026-12-15"
+last_modified_date: "2026-12-17"
 version: "1"
 ---
 
@@ -130,11 +130,11 @@ Inget av detta påverkar användarna, så det hindrar inte lanseringen av `v1.0`
 
 ### Fel visas inte överallt
 
-Det här är skuld 14 ([issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)). Startsidan, profilsidan, sidan för en tur och formulären för inloggning och registrering visar fel. Guidelistan och guidesidan hämtar data med `bigFetch`, som bara loggar felet och returnerar en tom lista (`client/src/utils/bigFetch.ts`), så besökaren ser ingenting. `TourList.vue` visar inte felet som urql returnerar i `error`.
+Det här är skuld 14 ([issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)). Startsidan, profilsidan, sidan för en tur och formulären för inloggning och registrering visar fel. Guidelistan och guidesidan hämtar data med `bigFetch`. Den loggar felet och lämnar ut `hasFailed` (`client/src/utils/bigFetch.ts`), och då visar sidorna `GuideError.vue` med ett felmeddelande och en länk till startsidan. `TourList.vue` visar inte felet som urql returnerar i `error`.
 
-Besökaren ser en tom sida när något går fel. Det stoppar inte `v1.0`, eftersom sidorna fungerar när API:et svarar.
+Besökaren ser en tom turlista när något går fel. Det stoppar inte `v1.0`, eftersom sidorna fungerar när API:et svarar.
 
-Den 1 december bestämde vi att alla läsningar ska gå via GraphQL och urql. Med urql får klienten ett `error` som den kan visa. Planen finns i [api-stil.md](decisions/api-stil.md). Vi har inte tagit bort `bigFetch` än.
+Den 1 december bestämde vi att alla läsningar ska gå via GraphQL och urql. Med urql får klienten ett `error` som den kan visa. Planen finns i [api-stil.md](decisions/api-stil.md). Vi har inte tagit bort `bigFetch` än. Felmeddelandet i guiderna är detsamma för alla fel, eftersom `bigFetch` inte lämnar ut statuskoden.
 
 ### Profilsidan hämtar 200 turer
 
@@ -156,9 +156,9 @@ Besökaren får se en notis som hen redan har stängt igen efter att sidan ladda
 
 ### Turer och guider som saknas ger HTTP-statuskod 200
 
-nginx skickar `index.html` för alla adresser som inte är en fil (`client/nginx/default.conf.template`), så adresser som `/guider/vagen-till-mordor` och `/turer/9999` får HTTP-statuskod 200. Först när Vue har hämtat data från API:et visar tursidan "Turen finns inte". Guidesidan visar i stället ingenting, eftersom `bigFetch` returnerar en tom lista när guiden saknas och `GuideArticle.vue` inte hanterar den. Vi mätte statuskoderna mot stagingmiljön, se [rendering.md](decisions/rendering.md#nulägesbild).
+nginx skickar `index.html` för alla adresser som inte är en fil (`client/nginx/default.conf.template`), så adresser som `/guider/vagen-till-mordor` och `/turer/9999` får HTTP-statuskod 200. Först när Vue har hämtat data från API:et visar tursidan "Turen finns inte". Guidesidan visar i stället ett allmänt felmeddelande, eftersom `bigFetch` rapporterar felet (`hasFailed`) när guiden saknas och `GuideArticle.vue` då visar `GuideError.vue`. Vi mätte statuskoderna mot stagingmiljön, se [rendering.md](decisions/rendering.md#nulägesbild).
 
-Sökmotorer och övervakning ser en sida som fungerar, medan besökaren ser ett felmeddelande eller en tom sida. Det hindrar inte lanseringen av `v1.0`, eftersom appen går att nå, inloggningen fungerar, ingen data försvinner och ingen sårbarhet står öppen.
+Sökmotorer och övervakning ser en sida som fungerar, medan besökaren ser ett felmeddelande. Det hindrar inte lanseringen av `v1.0`, eftersom appen går att nå, inloggningen fungerar, ingen data försvinner och ingen sårbarhet står öppen.
 
 Nästa steg är adresserna `/404`, `/500` och `/503` med egna statuskoder i nginx, enligt [Genomförande](decisions/rendering.md#genomförande).
 
@@ -172,6 +172,7 @@ Nästa steg är adresserna `/404`, `/500` och `/503` med egna statuskoder i ngin
 - Loggning, till exempel med Pino, så att vi ser vad som gått fel
 - Övervakning av hälsa, prestanda och tillgänglighet, med larm vid problem
 - Webbanalys av användarbeteende
+- Bättre felhantering
 
 #### API
 
@@ -202,4 +203,6 @@ Nästa steg är adresserna `/404`, `/500` och `/503` med egna statuskoder i ngin
 
 ## Lagat efter `M12`
 
-Inget har lagats efter `M12` än.
+- PR 90 flyttade routern till `client/src/router`
+- PR 91 lagade att mätpunkterna saknades när API:et startade före MongoDB
+- PR 92 visar ett felmeddelande på guidelistan och guidesidan, se [Fel visas inte överallt](#fel-visas-inte-överallt)

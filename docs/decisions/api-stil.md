@@ -3,7 +3,7 @@ title: "GraphQL"
 description: "Beslut om huruvida GraphQL ersätter eller kompletterar REST, med uppmätta siffror för startsidan. Del av M4-momentet."
 created: "2026-10-19"
 published_date: "2026-10-19"
-last_modified_date: "2026-12-15"
+last_modified_date: "2026-12-17"
 version: "6"
 ---
 
@@ -62,6 +62,14 @@ Guidelistan och guidesidan (steg 1, 2 och 4) ingår inte och hör till skuld 14.
 - `Guide` har inte längre fältet `bodyHtml`, eftersom texten bor i CMS:et. Kommandona under [Mätningar](#mätningar) och exemplet under [Schema](#schema) som använder `bodyHtml` fungerar därför inte längre
 - `popularGuides(limit)` har samma tak på 200 som `tours(limit)`
 - Klientens svarstyper genereras med codegen sedan M5
+
+### Uppdatering 17 december 2026
+
+Guidelistan och guidesidan visar nu ett felmeddelande med en länk till startsidan när hämtningen misslyckas. Förut såg besökaren en tom sida, eftersom `bigFetch` bara loggade felet.
+
+`bigFetch` loggar felet som förut och lämnar nu också ut `hasFailed`. Är värdet sant visar sidan `GuideError.vue` i stället för innehållet. Vi valde den minsta lösningen som gör felet synligt, och guidelistan och guidesidan hämtar fortfarande data med `bigFetch`.
+
+Meddelandet är detsamma för alla fel. Det skiljer inte på en guide som saknas och ett fel hos oss, så texten säger att det kan vara någon av dom.
 
 ### Varför
 

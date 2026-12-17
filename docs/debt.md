@@ -3,11 +3,13 @@ title: "Tekniska problem"
 description: "Buggar och problem i Utpost som vi har identifierat under projektets gång och som vi följer upp, med information om var de finns, vad de beror på och hur allvarliga de är."
 created: "2026-09-21"
 published_date: "2026-09-21"
-last_modified_date: "2026-12-15"
+last_modified_date: "2026-12-17"
 version: "1"
 ---
 
 Platserna nedan pekar på koden som den var när vi skrev dokumentet. Backenden har sedan dess fått en ny mappstruktur, se [dokumentet om backenden](backend.md), så filerna heter något annat nu.
+
+Problemen nedan beskriver läget när vi hittade dom. Vad som är lagat står under [Status vid `M12`](#status-vid-m12).
 
 Tabellen är ett kort index. Detaljerna finns längre ner.
 
@@ -329,7 +331,13 @@ Följande problem är mindre allvarliga än de tio ovan och kan tas efter dem:
 
 ## Status vid `M12`
 
-Vid `M12` är 18 av 23 skulder betalda, 3 delvis betalda (skuld 7, 14 och 23) och 2 kvar (skuld 13 och 15). PR betyder pull request (en begäran om att slå ihop en ändring med koden). Skuld 11 till 23 är punkterna under "Övrigt", i samma ordning. Filerna under Referens är koden i dag.
+Vid `M12` är 18 av 23 skulder betalda. PR betyder pull request (en begäran om att slå ihop en ändring med koden). Skuld 11 till 23 är punkterna under "Övrigt", i samma ordning. Filerna under Referens är koden i dag.
+
+### Översikt
+
+- Betalda: skuld 1 till 6, 8 till 12 och 16 till 22
+- Delvis betalda: skuld 7, 14 och 23
+- Kvar: skuld 13 och 15
 
 ### Skuld 1: sökningen gick att utnyttja
 
@@ -484,12 +492,15 @@ API:et filtrerar bort opublicerade guider bara i listan över populära guider.
 
 Rättad i PR 60, PR 63, PR 77 och PR 85, och tursidan visar nu felet.
 
-Kvar är guidelistan och guidesidan, som hämtar data med `bigFetch`. Den loggar bara felet, och `TourList.vue` visar inte felet från urql.
+Guidelistan och guidesidan visar nu ett felmeddelande med en länk till startsidan när `bigFetch` rapporterar ett fel (PR 92).
+
+Kvar är turlistan, eftersom `TourList.vue` inte visar felet från urql.
 
 #### Referens
 
 - [known-issues.md](known-issues.md#fel-visas-inte-överallt)
 - `client/src/utils/bigFetch.ts`
+- `client/src/components/GuideError.vue`
 - [issue 15](https://github.com/Jesper-beep/utpost-vue/issues/15)
 
 ### Skuld 15: profilsidan hämtar alla turer

@@ -5,6 +5,7 @@ interface BigFetchOptions {
 
 interface BigFetchResult<T> {
 	data: T;
+	hasFailed: boolean;
 	loading: boolean;
 }
 
@@ -14,6 +15,7 @@ export const bigFetch = async <T = unknown>(
 ): Promise<BigFetchResult<T>> => {
 	let response: Response;
 	let data = [] as unknown as T;
+	let hasFailed = false;
 	let loading = false;
 
 	try {
@@ -32,9 +34,10 @@ export const bigFetch = async <T = unknown>(
 		data = (await response.json()) as T;
 	} catch (error) {
 		console.error((error as Error).message);
+		hasFailed = true;
 	} finally {
 		loading = false;
 	}
 
-	return { data, loading };
+	return { data, hasFailed, loading };
 };
