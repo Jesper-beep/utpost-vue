@@ -69,7 +69,7 @@ Vår token är en JWT (JSON Web Token), ett bevis på att du har loggat in. Den 
 
 HTTP-statuskod 401 betyder att vi inte vet vem du är. HTTP-statuskod 403 betyder att vi vet vem du är, men att du saknar behörighet till det du ber om. Kontrollen sitter i API:et, i [`auth.js`](../api/src/lib/auth.js).
 
-Klienten har en router. Den visar rätt vy för adressen i webbläsaren och skickar dig till inloggningssidan om du inte är inloggad, se [`index.js`](../client/router/index.js). Då slipper du en vy som ändå inte fungerar. Den som anropar API:et direkt, till exempel med curl, går förbi routern. Därför måste API:et kontrollera själv.
+Klienten har en router. Den visar rätt vy för adressen i webbläsaren och skickar dig till inloggningssidan om du inte är inloggad, se [`index.js`](../client/src/router/index.js). Då slipper du en vy som ändå inte fungerar. Den som anropar API:et direkt, till exempel med curl, går förbi routern. Därför måste API:et kontrollera själv.
 
 API:et kräver ingen token för inloggning, registrering och anrop med `GET`.
 

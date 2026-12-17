@@ -39,7 +39,7 @@ jobs:
       - name: Ta fram diffen
         env:
           BASE_REF: ${{ github.base_ref }} # via env, aldrig inklistrat i skriptet
-        run: git diff "origin/$BASE_REF...HEAD" -- 'client/src/**' 'client/router/**' 'client/nginx/**' 'api/src/**' 'shared/src/**' 'functions/src/**' ':!client/src/gql/**' ':!**/*.test.*' > diff.patch
+        run: git diff "origin/$BASE_REF...HEAD" -- 'client/src/**' 'client/nginx/**' 'api/src/**' 'shared/src/**' 'functions/src/**' ':!client/src/gql/**' ':!**/*.test.*' > diff.patch
 
       - name: Installera Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
