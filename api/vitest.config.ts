@@ -11,7 +11,12 @@ const CMS_DISABLED_ENV = {
 export default defineConfig(({ mode }) => ({
 	ssr: { resolve: { conditions: ["module", "node"] } },
 	test: {
-		env: { ...loadEnv(mode, process.cwd(), ""), ...CMS_DISABLED_ENV },
+		// Testet för prepareDatabase behöver SEED_ON_START=1, som i stagingmiljön.
+		env: {
+			...loadEnv(mode, process.cwd(), ""),
+			...CMS_DISABLED_ENV,
+			SEED_ON_START: "1",
+		},
 		environment: "node",
 		fileParallelism: false,
 		testTimeout: 10000,
