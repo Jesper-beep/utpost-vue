@@ -20,8 +20,8 @@ version: "1"
 ## Presentation av Utpost
 
 - Webbadress: [Utpost](https://utpost-staging.yellowisland-a04de7fc.swedencentral.azurecontainerapps.io/)
-- Version: `v1.0` (sha: placeholder..)
-- Plats i ordningen: Fylls i senare
+- Version: `v1.0`
+- Plats i ordningen: 6 av 7 kl. 11:12
 - Tid (totalt 20 minuter):
     - Presentation: tolv minuter
     - Individuella följdfrågor: åtta minuter
